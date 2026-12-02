@@ -16,10 +16,10 @@ const S = { bits: '101010', last: null };
 
 export default function renderBian({ Store }) {
   const html = `
-  <div class="sheet">
+  <div class="sheet sheet--bench">
     <nav class="crumb"><a href="#/">万象星图</a><span class="crumb__sep">/</span><span>变易实验室</span></nav>
 
-    <header class="masthead" style="padding-bottom:26px">
+    <header class="masthead masthead--bench">
       <h1 class="masthead__title">变易实验室</h1>
       <p class="masthead__sub">六爻可自由点选。一爻动则卦变，本卦、之卦、错、综、互皆随之而生。这里是《易》最直接的动手处——不必占断，先把结构玩熟。</p>
     </header>

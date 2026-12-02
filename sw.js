@@ -1,6 +1,6 @@
 /* 发布静态文件有变动时，同时递增修订号。不同子目录的站点独立管理缓存。 */
 const prefix = 'yixiang:' + self.registration.scope + ':';
-const version = prefix + '2026-12-02.5';
+const version = prefix + '2026-12-02.13';
 const files = [
   'index.html', 'manifest.webmanifest', 'data/hexagrams.json',
   'assets/icon.svg', 'assets/icon-180.png', 'assets/icon-192.png', 'assets/icon-512.png',

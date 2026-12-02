@@ -235,19 +235,6 @@
 .cell.is-hit { background: var(--cin-soft); }
 
 /* ---------- 圆图 ---------- */
-.wheel-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 268px;
-  gap: clamp(20px, 4vw, 54px);
-  align-items: start;
-}
-.wheel {
-  position: relative;
-  aspect-ratio: 1;
-  max-width: 720px;
-  margin: 0 auto;
-  width: 100%;
-}
 .wheel svg { width: 100%; height: 100%; overflow: visible; }
 .wheel__ring { fill: none; stroke: var(--rule); stroke-width: 1; }
 .wheel__ring--faint { stroke: var(--rule-faint); stroke-dasharray: 1 5; }
@@ -284,19 +271,6 @@
 .node.is-faded { opacity: 0.16; }
 .node:hover .node__dot { fill: var(--cin); opacity: 1; }
 
-.wheel-side { padding-top: 6px; }
-.wheel-side__title {
-  font-size: 20px;
-  letter-spacing: 0.06em;
-  margin-bottom: 4px;
-}
-.wheel-side__sub {
-  font-family: var(--sans);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  color: var(--ink-3);
-  margin-bottom: 18px;
-}
 .relrow {
   display: flex;
   align-items: baseline;
@@ -312,12 +286,6 @@
 .relrow__v { color: var(--ink); }
 .relrow--link { cursor: pointer; transition: color 180ms var(--ease); }
 .relrow--link:hover .relrow__v { color: var(--cin); }
-.wheel-side__hint {
-  margin-top: 20px;
-  font-size: 13px;
-  line-height: 1.95;
-  color: var(--ink-2);
-}
 
 /* ---------- 八宫 ---------- */
 .palaces {
@@ -421,13 +389,22 @@
   .searchbox input:focus { width: 180px; }
 }
 
-/* ---------- 圆图（重制版） ---------- */
+/* ---------- 圆图（重制版） ----------
+   侧栏不再分栏，改为浮层；圆图独占整幅宽度，出血到视口两侧。
+   这是全站唯一的「仰观」时刻，其余四页守纸墨。 */
 .wheel-wrap {
+  position: relative;
+  display: block;
   align-items: center;
+  /* 出血：抵消 .sheet--bleed 的内边距，图上不再有画框 */
+  margin-inline: calc(clamp(18px, 4vw, 52px) * -1);
 }
 .wheel {
-  max-width: 760px;
+  position: relative;
+  max-width: none;
+  width: min(88vh, 100%);
   aspect-ratio: 1;
+  margin: 0 auto;
 }
 .node__hit { fill: transparent; }
 .node g rect, .node rect { fill: var(--ink-soft); opacity: 0.62; transition: opacity 200ms var(--ease); }
@@ -443,7 +420,11 @@
   opacity: 0.55;
   stroke-dasharray: 3 4;
 }
-.wheel-side { align-self: center; }
+
+/* 星图页放宽容器：圆图可以出血，标题仍在栅格内 */
+.sheet--bleed {
+  max-width: 1560px;
+}
 
 .wheel__cardinal {
   font-family: var(--serif);
@@ -456,4 +437,70 @@
 }
 .node rect { opacity: 0.72; }
 
-@media (min-width: 901px) { .wheel-wrap { grid-template-columns: minmax(0, 1fr) 260px; } }
+/* 浮层：立于圆图右下，不占栏宽。选中即更新，位置不动。 */
+.wheel-card {
+  position: absolute;
+  right: clamp(6px, 2vw, 28px);
+  bottom: clamp(6px, 2vw, 24px);
+  z-index: 5;
+  width: 252px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: var(--shadow-lift);
+  transition: opacity 260ms var(--ease), transform 260ms var(--ease-settle);
+}
+.wheel-card[hidden] { display: none; }
+.wheel-card__close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1;
+  color: var(--ink-3);
+  transition: color 180ms var(--ease);
+}
+.wheel-card__close:hover { color: var(--cin); }
+.wheel-card__title {
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  padding-right: 18px;
+}
+.wheel-card__sub {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  margin: 3px 0 12px;
+}
+.wheel-card__hint {
+  margin-top: 16px;
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: var(--ink-2);
+}
+.wheel-card__cta { margin-top: 15px; }
+.wheel-card .relrow { padding: 7px 0; font-size: 12px; }
+.wheel-card .relrow__k { font-size: 10px; }
+
+@media (max-width: 900px) {
+  /* 窄屏没有余量做浮层，回到夹在圆图下方的一栏 */
+  .wheel-wrap { margin-inline: 0; }
+  .wheel { width: 100%; max-width: 560px; }
+  .wheel-card {
+    position: static;
+    width: auto;
+    margin-top: 22px;
+    box-shadow: none;
+  }
+  .wheel-card__close { display: none; }
+}

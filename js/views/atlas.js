@@ -13,7 +13,7 @@ export default function renderAtlas({ Store }) {
   const taught = 64 - levels.none;
 
   return `
-  <div class="sheet">
+  <div class="sheet sheet--bleed">
     <header class="atlas-head">
       <div>
         <span class="atlas-head__latin">The Sixty-Four · 六十四卦</span>
@@ -214,11 +214,14 @@ function wheelHTML() {
     </div>`;
 }
 
+/* 侧栏改为浮层：默认立于圆图右下角，不占宽度，圆图因此独占整幅。
+   内容仍是同一段数据，只是不再作为分栏存在。 */
 function wheelSide(sel) {
   return `
-    <aside class="wheel-side">
-      <h2 class="wheel-side__title">${sel.full}</h2>
-      <p class="wheel-side__sub">第 ${sel.num} 卦 · ${gongLabel(sel)}</p>
+    <aside class="wheel-card" aria-label="当前选中的卦">
+      <button class="wheel-card__close" type="button" data-act="close-card" aria-label="收起">×</button>
+      <h2 class="wheel-card__title">${sel.full}</h2>
+      <p class="wheel-card__sub">第 ${sel.num} 卦 · ${gongLabel(sel)}</p>
       <div class="relrow">
         <span class="relrow__k">上卦 / 下卦</span>
         <span class="relrow__v">${sel.upper.name}${sel.upper.nature} · ${sel.lower.name}${sel.lower.nature}</span>
@@ -232,10 +235,9 @@ function wheelSide(sel) {
       <a class="relrow relrow--link" href="#/gua/${sel.topology.hu}">
         <span class="relrow__k">互卦</span><span class="relrow__v">${getHex(sel.topology.hu).name}</span>
       </a>
-      <p class="wheel-side__hint">${sel.theme}</p>
-      <p style="margin-top:18px"><a class="btn btn--seal" href="#/gua/${sel.num}">进入研习阁</a></p>
+      <p class="wheel-card__hint">${sel.theme}</p>
+      <a class="btn btn--seal wheel-card__cta" href="#/gua/${sel.num}">进入研习阁</a>
     </aside>`;
-
 }
 
 /* ---------- 八宫 ---------- */
@@ -299,7 +301,15 @@ export function wireAtlas({ Store }) {
           chord.setAttribute(`x${index + 1}`, e);
           chord.setAttribute(`y${index + 1}`, f);
         });
-        body.querySelector('.wheel-side').outerHTML = wheelSide(selected);
+        /* 浮层随选中而换内容，位置不动，读的人不会跟丢 */
+        const card = body.querySelector('.wheel-card');
+        const wasHidden = card?.hidden;
+        if (card) {
+          card.outerHTML = wheelSide(selected);
+          const next = body.querySelector('.wheel-card');
+          if (wasHidden) next.hidden = true;
+          next.classList.add('is-live');
+        }
       };
       const enter = () => { location.hash = `#/gua/${node.dataset.num}`; };
       node.addEventListener('click', enter);
@@ -329,7 +339,8 @@ export function wireAtlas({ Store }) {
       x.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.startViewTransition(() => draw(false));
+      /* 页面切到后台时浏览器会中断过渡并抛错，此时视图其实已经画好，直接忽略 */
+      document.startViewTransition(() => draw(false)).finished.catch(() => {});
     } else draw();
   });
 
@@ -345,5 +356,19 @@ export function wireAtlas({ Store }) {
     }
     // 输入时只重绘矩阵，避免搜索框被销毁导致失焦
     draw(false);
+  });
+
+  /* 浮层收起与重新展开。收起后圆图右下留一个极小的提示，不遮挡星图。 */
+  body.addEventListener('click', (e) => {
+    if (e.target.closest('[data-act="close-card"]')) {
+      const card = body.querySelector('.wheel-card');
+      if (card) card.hidden = true;
+      return;
+    }
+    const reopen = e.target.closest('[data-act="open-card"]');
+    if (reopen) {
+      const card = body.querySelector('.wheel-card');
+      if (card) card.hidden = false;
+    }
   });
 }

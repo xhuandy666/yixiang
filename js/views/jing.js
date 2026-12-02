@@ -8,10 +8,10 @@ export default function renderJing({ Store }) {
   const usedIn = (tri) => allHex().filter(h => h.upper.name === tri.name || h.lower.name === tri.name).length;
 
   const cards = TRIGRAMS.map((t, idx) => `
-    <article class="tri">
+    <article class="tri" data-tri="${t.name}">
       <span class="tri__el">${t.element}</span>
       <div class="tri__top">
-        <span class="tri__glyph">${trigramSvg(t.bits, 46)}</span>
+        <span class="tri__glyph">${trigramSvg(t.bits, 46, 'var(--c)')}</span>
         <span class="tri__no">${pad2(idx + 1)} / 08</span>
       </div>
       <h2 class="tri__name">${t.name}</h2>
@@ -27,7 +27,7 @@ export default function renderJing({ Store }) {
     </article>`).join('');
 
   return `
-  <div class="sheet">
+  <div class="sheet sheet--palette">
     <nav class="crumb"><a href="#/">万象星图</a><span class="crumb__sep">/</span><span>八经卦基石</span></nav>
 
     <header class="masthead">
@@ -37,6 +37,14 @@ export default function renderJing({ Store }) {
         <span>先天次序：乾一 兑二 离三 震四 巽五 坎六 艮七 坤八</span>
       </div>
     </header>
+
+    <div class="jing-legend">
+      <span data-tri="乾"><i></i>金 · 乾 兑</span>
+      <span data-tri="震"><i></i>木 · 震 巽</span>
+      <span data-tri="坎"><i></i>水 · 坎</span>
+      <span data-tri="离"><i></i>火 · 离</span>
+      <span data-tri="艮"><i></i>土 · 坤 艮</span>
+    </div>
 
     <div class="jing-grid">${cards}</div>
 
@@ -86,7 +94,7 @@ function baguaSVG(kind) {
     const lx = cx + Math.cos(rad) * R * 1.29;
     const ly = cy + Math.sin(rad) * R * 1.29;
     const anchor = lx < cx - 2 ? 'end' : (lx > cx + 2 ? 'start' : 'middle');
-    out += `<g transform="translate(${(x - 15).toFixed(2)} ${(y - 13).toFixed(2)})">${triPath(t.bits, 30)}</g>
+    out += `<g transform="translate(${(x - 15).toFixed(2)} ${(y - 13).toFixed(2)})" data-tri="${t.name}">${triPath(t.bits, 30)}</g>
       <text x="${lx.toFixed(1)}" y="${(ly + 1).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle"
         style="font-family:var(--serif);font-size:14px;fill:var(--ink);letter-spacing:.12em">${t.name}</text>
       <text x="${lx.toFixed(1)}" y="${(ly + 17).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle"
@@ -102,10 +110,10 @@ function triPath(bits, w) {
   for (let i = 2; i >= 0; i--) {
     const y = (2 - i) * (lh + gap);
     if (bits[i] === '1') {
-      s += `<rect width="${w}" y="${y}" height="${lh}" fill="var(--ink)"/>`;
+      s += `<rect width="${w}" y="${y}" height="${lh}" fill="var(--c)"/>`;
     } else {
-      s += `<rect width="${w / 2 - half / 2}" y="${y}" height="${lh}" fill="var(--ink)"/>`;
-      s += `<rect x="${w / 2 + half / 2}" width="${w / 2 - half / 2}" y="${y}" height="${lh}" fill="var(--ink)"/>`;
+      s += `<rect width="${w / 2 - half / 2}" y="${y}" height="${lh}" fill="var(--c)"/>`;
+      s += `<rect x="${w / 2 + half / 2}" width="${w / 2 - half / 2}" y="${y}" height="${lh}" fill="var(--c)"/>`;
     }
   }
   return s;

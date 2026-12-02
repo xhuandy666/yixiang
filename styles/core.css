@@ -23,12 +23,29 @@
   --rule-strong:  rgba(30, 29, 26, 0.28);
   --rule-faint:   rgba(30, 29, 26, 0.06);
 
-  /* 五行微色 */
+  /* 五行微色 · 只用于面与图形，不进入文字、按钮、边框主色。
+     火取绛而非正赤，使其明度低于朱砂，确保朱砂永远是屏上最亮的一点暖色。 */
   --wood:  #4A6F55;
-  --fire:  #9C4A2E;
+  --fire:  #8E3A22;
   --earth: #8A6A3C;
   --metal: #8E8A80;
   --water: #2F4F63;
+
+  /* 八卦各色。同五行者以色相归一、以材质与形区分：
+     乾有光（洒金），兑无光（平涂）；艮为深黄块面，坤为浅黄大面。 */
+  --t-qian: #7A7466;   /* 金 · 素，另叠洒金箔点 */
+  --t-dui:  #7A7466;   /* 金 · 素，平涂 */
+  --t-li:   #8E3A22;   /* 火 · 绛 */
+  --t-zhen: #3B6049;   /* 木 · 青，直线雷纹 */
+  --t-xun:  #3B6049;   /* 木 · 青，连续曲线 */
+  --t-kan:  #2F4F63;   /* 水 · 玄 */
+  --t-gen:  #8B6C3E;   /* 土 · 深黄，山形块面 */
+  --t-kun:  #6E5228;   /* 土 · 浅黄，横向大面 */
+  --gilt:   #A8955F;   /* 泥金，仅用于乾的箔点与描边 */
+
+  /* 五行色做面染时的统一强度 */
+  --tint: 9%;
+  --tint-strong: 17%;
 
   --grain-opacity: 0.055;
   --grain-blend: multiply;
@@ -67,11 +84,24 @@
   --rule-strong:  rgba(230, 225, 214, 0.3);
   --rule-faint:   rgba(230, 225, 214, 0.065);
 
-  --wood:  #7FA88A;
-  --fire:  #C77A5C;
+  --wood:  #7FAE8C;
+  --fire:  #C06848;
   --earth: #B99A6A;
-  --metal: #B4AFA4;
-  --water: #6E93A8;
+  --metal: #B5B0A4;
+  --water: #74A0BC;
+
+  --t-qian: #B5B0A4;
+  --t-dui:  #B5B0A4;
+  --t-li:   #C06848;
+  --t-zhen: #7FAE8C;
+  --t-xun:  #7FAE8C;
+  --t-kan:  #74A0BC;
+  --t-gen:  #C0A070;
+  --t-kun:  #B79462;
+  --gilt:   #C9B77E;
+
+  --tint: 12%;
+  --tint-strong: 22%;
 
   --grain-opacity: 0.075;
   --grain-blend: screen;
@@ -348,6 +378,40 @@ a { color: inherit; text-decoration: none; }
 }
 .switch__item.is-on .switch__num { color: var(--cin); }
 
+/* ---------- 八卦色角色 ------------------------------------------------------
+   每张带 data-tri 的元素得到 --c（本色）与 --c-tint（本色淡染），
+   供面染、描边、字形使用。整个色板只在「面」上出现，不碰文字色。
+   data-tri-low 供卦页画布叠加下卦之色。 */
+[data-tri="乾"] { --c: var(--t-qian); }
+[data-tri="兑"] { --c: var(--t-dui); }
+[data-tri="离"] { --c: var(--t-li); }
+[data-tri="震"] { --c: var(--t-zhen); }
+[data-tri="巽"] { --c: var(--t-xun); }
+[data-tri="坎"] { --c: var(--t-kan); }
+[data-tri="艮"] { --c: var(--t-gen); }
+[data-tri="坤"] { --c: var(--t-kun); }
+
+/* 下卦之色走独立变量，避免与 --c 同权重互相覆盖 */
+[data-tri-low="乾"] { --c-low: var(--t-qian); }
+[data-tri-low="兑"] { --c-low: var(--t-dui); }
+[data-tri-low="离"] { --c-low: var(--t-li); }
+[data-tri-low="震"] { --c-low: var(--t-zhen); }
+[data-tri-low="巽"] { --c-low: var(--t-xun); }
+[data-tri-low="坎"] { --c-low: var(--t-kan); }
+[data-tri-low="艮"] { --c-low: var(--t-gen); }
+[data-tri-low="坤"] { --c-low: var(--t-kun); }
+
+[data-tri] { --c-tint: color-mix(in srgb, var(--c) var(--tint), transparent); }
+
+/* 乾 · 洒金。宋明笺纸工艺：极细近金箔点，密度低到只在近看时成立。 */
+.tri[data-tri="乾"] {
+  background-image: radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--gilt) 42%, transparent) 0 0.7px, transparent 0.9px),
+                    radial-gradient(circle at 61% 47%, color-mix(in srgb, var(--gilt) 34%, transparent) 0 0.55px, transparent 0.8px),
+                    radial-gradient(circle at 84% 76%, color-mix(in srgb, var(--gilt) 38%, transparent) 0 0.65px, transparent 0.9px),
+                    radial-gradient(circle at 36% 84%, color-mix(in srgb, var(--gilt) 26%, transparent) 0 0.5px, transparent 0.75px);
+  background-size: 46px 46px, 63px 63px, 82px 82px, 71px 71px;
+}
+
 /* ---------- 通用按钮 ---------- */
 .btn {
   display: inline-flex;
@@ -463,12 +527,34 @@ a { color: inherit; text-decoration: none; }
   * { scrollbar-width: thin; scrollbar-color: var(--ink-3) transparent; }
 }
 
-/* ---------- 视图切换动效 ---------- */
+/* ---------- 视图切换动效 ----------
+   通用淡入保留给页内局部刷新（如星图换视图）。
+   页面入场按页分化，见 .enter-atlas / .enter-gua。 */
 .view-enter { animation: viewin 520ms var(--ease-settle) both; }
 @keyframes viewin {
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: none; }
 }
+
+/* 星图：圆图缓缓转正。全站唯一的「仰观」动作。 */
+.enter-atlas .wheel { animation: wheelturn 760ms var(--ease-settle) both; }
+@keyframes wheelturn {
+  from { opacity: 0; transform: rotate(-7deg) scale(0.965); }
+  to   { opacity: 1; transform: none; }
+}
+/* 矩阵与八宫不做旋转，只用极轻的上浮，免得像整页在晃 */
+.enter-atlas .matrix-wrap,
+.enter-atlas .palaces { animation: viewin 420ms var(--ease-settle) both; }
+
+/* 卦页：六爻自初爻向上依次画出。卦自下生，读者的第一眼落在初爻。 */
+.enter-gua .lrow { animation: linedraw 340ms var(--ease-settle) both; }
+@keyframes linedraw {
+  from { opacity: 0; transform: translateX(-10px); clip-path: inset(0 100% 0 0); }
+  to   { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+/* 画布本体与右栏各自淡入，不与爻线的节奏打架 */
+.enter-gua .canvas { animation: viewin 380ms var(--ease-settle) both; }
+.enter-gua .gua-title { animation: viewin 420ms var(--ease-settle) both; }
 
 .sr {
   position: absolute;

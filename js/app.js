@@ -173,7 +173,9 @@ async function route() {
   }
 
   stage.innerHTML = html;
-  stage.firstElementChild?.classList.add('view-enter');
+  /* 入场动效按页分化：只有星图与卦页有自己的开场，
+     工具页（实验室、研习录、八经卦）直接呈现，不摆姿态。 */
+  markEntrance(stage.firstElementChild, view);
 
   // 顶部 tabindex 聚焦管理：仅在视图切换（非首次）时
   if (current.view && (current.view !== view || current.arg !== arg)) window.scrollTo({ top: 0, behavior: 'auto' });
@@ -188,6 +190,26 @@ async function route() {
     const card = document.getElementById('li-' + (Number(lineLink[1]) - 1));
     card?.scrollIntoView({ block: 'center' });
     card?.focus({ preventScroll: true });
+  }
+}
+
+/* ---------- 入场动效 ----------
+   全站原来只有一种 translateY(10px) 淡入，最模板化的一种。
+   现在按页给不同的开场，且只在有理由的地方保留：
+   星图整体转正（仰观），卦页六爻自初爻向上依次画出（卦自下生）。
+   其余三页不动——工具不该有性格。 */
+function markEntrance(root, view) {
+  if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (view === 'atlas') {
+    root.classList.add('enter-atlas');
+  } else if (view === 'gua') {
+    root.classList.add('enter-gua');
+    const rows = root.querySelectorAll('.lrow');
+    rows.forEach((row, i) => {
+      /* 行是从上爻（上六）排到初爻的，所以倒着给延迟：
+         最下面的初爻先画出来。 */
+      row.style.animationDelay = `${(rows.length - 1 - i) * 55}ms`;
+    });
   }
 }
 

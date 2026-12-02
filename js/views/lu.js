@@ -24,8 +24,12 @@ export default function renderLu({ Store }) {
   let heat = '';
   for (let i = 1; i <= 64; i++) {
     const h = getHex(i);
+    /* 档案可能被外部编辑或来自更早的版本，遇到未知的 level 值按「未开启」处理，
+       不能让一个坏字段把整页打死。 */
     const l = Store.levelOf(i);
-    heat += `<a class="heatcell" href="#/gua/${i}" data-l="${l}" title="第${i}卦 ${h ? h.full : ''} · ${Store.LEVELS.find(x => x.key === l).label}">${i}</a>`;
+    const known = Store.LEVELS.some(x => x.key === l) ? l : 'none';
+    const label = Store.LEVELS.find(x => x.key === known).label;
+    heat += `<a class="heatcell" href="#/gua/${i}" data-l="${known}" title="第${i}卦 ${h ? h.full : ''} · ${label}">${i}</a>`;
   }
 
   const noteList = notes.length ? notes.map(n => {
@@ -48,7 +52,7 @@ export default function renderLu({ Store }) {
   }).join('') : '<p class="empty">尚未盖印。在卦页右上角按下朱红方印，可将其收入此处长期留意。</p>';
 
   const html = `
-  <div class="sheet">
+  <div class="sheet sheet--ledger">
     <nav class="crumb"><a href="#/">万象星图</a><span class="crumb__sep">/</span><span>个人研习录</span></nav>
 
     <header class="lu-head">
@@ -58,19 +62,19 @@ export default function renderLu({ Store }) {
 
     <div class="lu-stats">
       <div class="lu-stat">
-        <div class="lu-stat__n">${64 - levels.none}<small>/ 64</small></div>
+        <div class="lu-stat__n" data-count="${64 - levels.none}"><span class="lu-stat__v">0</span><small>/ 64</small></div>
         <div class="lu-stat__k">已开启</div>
       </div>
       <div class="lu-stat">
-        <div class="lu-stat__n">${levels.mastered}</div>
+        <div class="lu-stat__n" data-count="${levels.mastered}"><span class="lu-stat__v">0</span></div>
         <div class="lu-stat__k">融会贯通</div>
       </div>
       <div class="lu-stat">
-        <div class="lu-stat__n"><span id="dueCount">${due.length}</span><small>张</small></div>
+        <div class="lu-stat__n" data-count="${due.length}"><span class="lu-stat__v" id="dueCount">0</span><small>张</small></div>
         <div class="lu-stat__k">今日待复习</div>
       </div>
       <div class="lu-stat">
-        <div class="lu-stat__n">${st.days}<small>天</small></div>
+        <div class="lu-stat__n" data-count="${st.days}"><span class="lu-stat__v">0</span><small>天</small></div>
         <div class="lu-stat__k">研习时长</div>
       </div>
     </div>
@@ -145,7 +149,32 @@ export default function renderLu({ Store }) {
   return { html, after: () => wireLu(Store) };
 }
 
+/* 读数从 0 计数上来。全站只有这一页有「仪表」性格，也只在这里保留一次计数。 */
+function countUp() {
+  const targets = document.querySelectorAll('.lu-stat [data-count]');
+  if (!targets.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    targets.forEach(el => { el.querySelector('.lu-stat__v').textContent = el.dataset.count; });
+    return;
+  }
+  const DURATION = 620;
+  const start = performance.now();
+  const items = [...targets].map(el => ({
+    out: el.querySelector('.lu-stat__v'),
+    to: Number(el.dataset.count) || 0,
+  }));
+  function frame(now) {
+    const t = Math.min(1, (now - start) / DURATION);
+    /* 缓出：前段快、后段稳，读数落定时不再跳动 */
+    const e = 1 - Math.pow(1 - t, 3);
+    items.forEach(({ out, to }) => { out.textContent = Math.round(to * e); });
+    if (t < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 function wireLu(Store) {
+  countUp();
+
   /* 闪卡 */
   const flash = document.getElementById('flash');
   const nameEl = document.getElementById('flashName');

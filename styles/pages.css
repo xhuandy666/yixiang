@@ -16,11 +16,44 @@
 .tri {
   border-right: 1px solid var(--rule-faint);
   border-bottom: 1px solid var(--rule-faint);
-  padding: 20px 16px 18px;
+  padding: 20px 16px 18px 19px;
   position: relative;
+  background-color: color-mix(in srgb, var(--c) var(--tint), var(--paper));
   transition: background-color 220ms var(--ease);
 }
-.tri:hover { background: var(--paper-sunk); }
+/* 元素色竖线：只有这一条，不做整圈边框，避免变成彩框卡片 */
+.tri::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--c);
+}
+.tri:hover { background-color: color-mix(in srgb, var(--c) var(--tint-strong), var(--paper)); }
+
+/* 乾 · 洒金。放在独立伪元素上，避免与上面的底色背景互相覆盖。
+   mix-blend-mode 让箔点在日间压入纸中、夜间浮出，两套主题都成立。
+   箔点必须极稀极少：密则成噪点，反而不像金。 */
+.tri[data-tri="乾"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: var(--grain-blend);
+  background-image:
+    radial-gradient(circle at 22% 19%, var(--gilt) 0 1.1px, transparent 1.9px),
+    radial-gradient(circle at 64% 41%, var(--gilt) 0 0.9px, transparent 1.7px),
+    radial-gradient(circle at 88% 72%, var(--gilt) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 34% 86%, var(--gilt) 0 0.8px, transparent 1.5px);
+  background-size: 128px 128px, 163px 163px, 197px 197px, 151px 151px;
+  opacity: 0.34;
+}
+/* 夜间不跟纸纹一起用 screen：纯叠加会把箔点放成星点。
+   改为普通混合并压低，乾与兑仍有「有光 / 无光」之别，但不刺眼。 */
+[data-theme="night"] .tri[data-tri="乾"]::after {
+  mix-blend-mode: normal;
+  opacity: 0.1;
+}
 .tri__top {
   display: flex;
   align-items: flex-start;
@@ -28,7 +61,7 @@
   gap: 10px;
   margin-bottom: 14px;
 }
-.tri__glyph { color: var(--ink-2); }
+.tri__glyph { color: var(--c); }
 .tri__no {
   font-family: var(--mono);
   font-size: 10px;
@@ -72,7 +105,28 @@
   font-family: var(--sans);
   font-size: 10px;
   letter-spacing: 0.1em;
+  color: var(--c);
+  opacity: 0.9;
+}
+
+/* 五行分组：让「八色对应五行」本身成为可读信息 */
+.jing-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 14px;
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.1em;
   color: var(--ink-3);
+}
+.jing-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.jing-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  background: var(--c);
+  flex: none;
 }
 
 .jing-pair {
@@ -349,4 +403,53 @@
 @media (max-width: 640px) {
   .heatgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .tri__name { font-size: 24px; }
+}
+
+/* ==========================================================================
+   五页的「体温」
+   同一套纸墨，五种密度。字号基准写在页容器上，内部元素按相对值缩放。
+   星图（大标题、极少字）— 卦页（18.5 长文）— 八经卦（17）— 实验室（15）— 研习录（14）
+   ========================================================================== */
+
+/* 八经卦 · 色谱页：中等字号，让颜色与文字同权 */
+.sheet--palette { font-size: 17px; }
+.sheet--palette .masthead__sub { font-size: 15.5px; }
+.sheet--palette .tri__body { font-size: 14px; line-height: 1.95; }
+.sheet--palette .tri__rows { font-size: 12.5px; }
+
+/* 研习录 · 仪器页：全站最密，读数放大，正文收小 */
+.sheet--ledger { font-size: 14px; }
+.sheet--ledger .masthead__title { font-size: clamp(30px, 4vw, 48px); }
+.sheet--ledger .masthead__sub { font-size: 13.5px; line-height: 1.85; max-width: 40em; }
+
+/* 读数：等宽数字，比正文大得多，让「统计」这一页的主角是数 */
+.lu-stat__n {
+  font-family: var(--mono);
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.lu-stat__n small {
+  font-family: var(--sans);
+  font-size: 11px;
+  color: var(--ink-3);
+  letter-spacing: 0.12em;
+  margin-left: 0;
+}
+.lu-stat__k { font-size: 10px; }
+
+/* 热力图升为主角：格子加大，图例上移 */
+.sheet--ledger .heat__head { margin-bottom: 14px; }
+.sheet--ledger .heat__title { font-size: 17px; }
+.sheet--ledger .heatgrid { gap: 5px; }
+.sheet--ledger .heatcell { font-size: 10px; }
+.sheet--ledger .noteitem__t { font-size: 14px; }
+.sheet--ledger .noteitem__x { font-size: 12px; }
+
+@media (max-width: 640px) {
+  .lu-stat__n { font-size: 34px; }
 }
