@@ -41,24 +41,6 @@ export default function renderHex({ num, Store }) {
       <span>第 ${pad2(num)} 卦</span>
     </nav>
 
-    <header class="gua-head">
-      <div class="gua-head__main">
-        <div class="gua-head__num">
-          <b>${pad2(h.num)}</b>
-          <span>${h.upper.name}上 ${h.lower.name}下</span>
-          <span class="tag tag--bare">${gongLabel(h)}</span>
-          <span class="tag tag--bare">世${['初','二','三','四','五','上'][h.shiPos-1]} 应${['初','二','三','四','五','上'][h.yingPos-1]}</span>
-        </div>
-        <h1>${h.full}<em class="gua-head__py">${h.pinyin}</em></h1>
-        <p class="gua-head__theme">${h.theme}</p>
-      </div>
-      <div class="gua-head__acts">
-        <button class="seal gua-head__seal${collected ? ' is-pressed' : ''}" type="button"
-          data-seal="${num}" aria-pressed="${collected}"
-          aria-label="${collected ? '撤下印章' : '盖上印章，收入研习录'}">${h.name}</button>
-      </div>
-    </header>
-
     <div class="gua-strip" id="guaStrip">
       <span class="gua-strip__hex">${hexDom(h.bits)}</span>
       <span class="gua-strip__info">
@@ -75,6 +57,21 @@ export default function renderHex({ num, Store }) {
 
       <div class="reader">
         ${readnavHTML(Store)}
+        <header class="gua-title">
+          <div class="gua-title__num">
+            <b>${pad2(h.num)}</b>
+            <span>${h.upper.name}上 ${h.lower.name}下</span>
+            <span class="tag tag--bare">${gongLabel(h)}</span>
+            <span class="tag tag--bare">世${['初','二','三','四','五','上'][h.shiPos-1]} 应${['初','二','三','四','五','上'][h.yingPos-1]}</span>
+          </div>
+          <h1>${h.full}<em class="gua-title__py">${h.pinyin}</em></h1>
+          <p class="gua-title__theme">${h.theme}</p>
+          <div class="gua-title__acts">
+            <button class="seal gua-title__seal${collected ? ' is-pressed' : ''}" type="button"
+              data-seal="${num}" aria-pressed="${collected}"
+              aria-label="${collected ? '撤下印章' : '盖上印章，收入研习录'}">${h.name}</button>
+          </div>
+        </header>
         <section class="sec" id="sec-xiang">${xiangHTML(h)}</section>
         <section class="sec" id="sec-ci">${ciHTML(h)}</section>
         <section class="sec" id="sec-yao">${yaoHTML(h, Store)}</section>
@@ -90,7 +87,7 @@ export default function renderHex({ num, Store }) {
 /* ---------- 左：画布 ---------- */
 function stageHTML(h, Store, lv) {
   return `
-    <div class="canvas" id="canvas">
+    <div class="canvas" id="canvas" data-tri="${h.upper.name}" data-tri-low="${h.lower.name}">
       <div class="canvas__scene" id="scene">${sceneSVG(h)}</div>
       <div class="canvas__topline">
         <span>六爻 · 自下而上</span>
@@ -796,7 +793,7 @@ function wire(h, Store) {
   });
 
   /* --- 叠印反馈 --- */
-  const sealBtn = document.querySelector('.gua-head__seal');
+  const sealBtn = document.querySelector('.gua-title__seal');
   sealBtn?.addEventListener('click', () => {
     setTimeout(() => {
       const on = Store.isCollected(h.num);

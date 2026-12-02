@@ -3,17 +3,15 @@
    左：活态六爻画布（固定） 右：典籍研习流（滚动）
    ========================================================================== */
 
-.gua-head {
-  padding: clamp(20px, 3vw, 34px) 0 clamp(16px, 2vw, 24px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 26px;
-  flex-wrap: wrap;
+/* ---------- 卦题：书页的第一行 ----------
+   不再有页面级 masthead。卦名、卦序、主题句进入右栏正文流首位，
+   与后文同一栏宽、同一字号体系，读起来是「翻到某一章」而非「落地页」。 */
+.gua-title {
+  position: relative;
+  padding: clamp(14px, 2vw, 22px) 0 clamp(16px, 2vw, 24px);
   border-bottom: 1px solid var(--rule-strong);
 }
-.gua-head__main { min-width: 0; }
-.gua-head__num {
+.gua-title__num {
   font-family: var(--sans);
   font-size: 11px;
   letter-spacing: 0.16em;
@@ -24,48 +22,57 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.gua-head__num b {
+.gua-title__num b {
   font-family: var(--mono);
   font-weight: 400;
   color: var(--ink-2);
   letter-spacing: 0;
   font-size: 12px;
 }
-.gua-head h1 {
-  font-size: clamp(34px, 5vw, 56px);
-  line-height: 1.12;
-  letter-spacing: 0.14em;
+.gua-title h1 {
+  font-size: clamp(30px, 3.6vw, 42px);
+  line-height: 1.16;
+  letter-spacing: 0.12em;
   font-weight: 400;
   display: flex;
-  align-items: center;
-  gap: 18px;
+  align-items: baseline;
+  gap: 16px;
   flex-wrap: wrap;
+  padding-right: 74px;
 }
-.gua-head__py {
+.gua-title__py {
   font-family: var(--sans);
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.2em;
   color: var(--ink-3);
   font-style: normal;
 }
-.gua-head__theme {
+.gua-title__theme {
   margin-top: 10px;
   color: var(--ink-2);
-  font-size: 15px;
+  font-size: 15.5px;
+  line-height: 1.9;
   letter-spacing: 0.04em;
   max-width: 30em;
 }
-.gua-head__acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.gua-head__seal {
+.gua-title__acts {
+  position: absolute;
+  right: 0;
+  top: clamp(14px, 2vw, 22px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gua-title__seal {
   flex: none;
-  width: 58px;
-  height: 58px;
-  font-size: 19px;
+  width: 52px;
+  height: 52px;
+  font-size: 17px;
   border-width: 1.5px;
   transition: background-color 240ms var(--ease), color 240ms var(--ease), transform 240ms var(--ease-settle);
 }
-.gua-head__seal.is-pressed { background: var(--cin); color: #F7F2E7; }
-.gua-head__seal.is-stamp { animation: stamp 420ms var(--ease-settle); }
+.gua-title__seal.is-pressed { background: var(--cin); color: #F7F2E7; }
+.gua-title__seal.is-stamp { animation: stamp 420ms var(--ease-settle); }
 @keyframes stamp {
   0%   { transform: rotate(-1.6deg) scale(1.3); opacity: 0.4; }
   55%  { transform: rotate(-1.6deg) scale(0.94); opacity: 1; }
@@ -93,11 +100,18 @@
 .canvas {
   position: relative;
   border: 1px solid var(--rule);
-  background: var(--paper-raise);
+  /* 元素色底染：每个卦页是一间带色的房间，而非灰底上一条几乎看不见的线。
+     取上卦之色为主（上卦为外、为显），下卦之色以低强度叠一层。
+     强度取自 --tint，与八经卦同一套强度，保持全局一致。 */
+  background-color: color-mix(in srgb, var(--c) var(--tint), var(--paper-raise));
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--c-low) calc(var(--tint) * 0.55), transparent),
+    color-mix(in srgb, var(--c-low) calc(var(--tint) * 0.55), transparent));
   border-radius: 2px;
   padding: 20px 16px 16px;
   overflow: hidden;
   isolation: isolate;
+  transition: background-color 420ms var(--ease);
 }
 .canvas__scene {
   position: absolute;
@@ -108,7 +122,10 @@
   transition: opacity 600ms var(--ease);
 }
 .canvas__scene svg { width: 100%; height: 100%; }
-.canvas.is-sleeping .canvas__scene { opacity: 0.16; }
+.canvas.is-sleeping .canvas__scene { opacity: 0.34; }
+/* 悬停任一爻时场景升到全强度：对读者动作的回应，而非自动播放 */
+.canvas:has(.lrow:hover) .canvas__scene,
+.canvas:has(.lrow:focus-visible) .canvas__scene { opacity: 1; }
 
 .canvas__topline {
   position: relative;
@@ -383,8 +400,13 @@
 }
 .bian-drawer__row { display: flex; gap: 8px; align-items: center; }
 
-/* ---------- 右栏 ---------- */
-.reader { min-width: 0; }
+/* ---------- 右栏 ----------
+   全站唯一按「长文阅读」排版的地方：字大一号、行距松一档、栏宽约 36em。 */
+.reader {
+  min-width: 0;
+  font-size: 18.5px;
+  line-height: 2;
+}
 
 .readnav {
   position: sticky;
@@ -469,11 +491,11 @@
   color: var(--ink);
   padding: 2px 0 0 3px;
 }
-.classic--lg { font-size: 23px; }
+.classic--lg { font-size: 25px; }
 
 .plain {
   margin-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 2;
   color: var(--ink-2);
   max-width: 38em;
@@ -490,7 +512,7 @@
   padding: 16px 18px 17px 20px;
   border-left: 2px solid var(--cin);
   background: color-mix(in srgb, var(--cin) 4%, transparent);
-  font-size: 15.5px;
+  font-size: 16.5px;
   line-height: 1.95;
   color: var(--ink-soft);
 }
@@ -535,13 +557,13 @@
 }
 .li__xiang {
   margin-top: 7px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.9;
   color: var(--ink-3);
 }
 .li__plain {
   margin-top: 10px;
-  font-size: 14.5px;
+  font-size: 15.5px;
   line-height: 1.95;
   color: var(--ink-2);
   max-width: 36em;
@@ -679,8 +701,9 @@
   }
   .tool { text-align: center; padding: 7px 2px; }
   .tool--reset { grid-column: 1 / -1; margin-top: 2px; border-top: 1px solid var(--rule-faint); padding-top: 8px; }
-  .gua-head h1 { font-size: clamp(28px, 8.6vw, 38px); gap: 12px; }
-  .gua-head__seal { width: 46px; height: 46px; font-size: 15px; }
+  .gua-title h1 { font-size: clamp(26px, 8vw, 34px); gap: 12px; padding-right: 0; }
+  .gua-title__acts { position: static; margin-top: 14px; }
+  .gua-title__seal { width: 46px; height: 46px; font-size: 15px; }
   .lrow { grid-template-columns: 40px minmax(0, 1fr) 26px; }
   .lrow__act { opacity: 1; }
   .ltog { width: 18px; height: 18px; font-size: 10px; }

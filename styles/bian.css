@@ -1,5 +1,7 @@
 /* ==========================================================================
-   变易实验室
+   变易实验室 · 案台
+   整页沉一档底色，卡片回到纸面：这是桌面，不是纸面。
+   字号与行距整体收紧，工具不该有性格。
    ========================================================================== */
 
 .lab {
@@ -14,14 +16,16 @@
   border: 1px solid var(--rule);
   border-radius: 2px;
   background: var(--paper-raise);
-  padding: 22px 20px;
+  padding: 20px 18px;
+  font-size: 15px;
+  line-height: 1.75;
 }
 .lab__hint {
   font-family: var(--sans);
-  font-size: 11.5px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--ink-3);
-  margin-bottom: 16px;
+  margin-bottom: 15px;
   display: flex;
   justify-content: space-between;
   gap: 10px;
@@ -260,3 +264,35 @@
 .yarrow-example p { margin-top: .7em; }
 .yarrow-example a { text-decoration: underline; }
 .yarrow-example button:disabled { opacity: .45; }
+
+/* ---------- 案台 ----------
+   整页底色沉一档，卡片浮回纸面。物理隐喻成立：桌面与纸不是一回事。
+   这是五页里唯一不疏朗的一页，与其余四页形成对照。 */
+.sheet--bench {
+  max-width: none;
+  padding: 0;
+  background: var(--paper-sunk);
+  border-block: 1px solid var(--rule-faint);
+  position: relative;
+}
+/* 用内层留白把内容推回栅格内，而不是给整页加 padding 去破坏出血 */
+.sheet--bench > * {
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: clamp(18px, 4vw, 52px);
+}
+.masthead--bench {
+  /* 抵消 .masthead 的高度，案台页不摆大幅开篇 */
+  padding-block: 24px 22px;
+  border-bottom: 1px solid var(--rule);
+}
+.masthead--bench .masthead__title {
+  font-size: clamp(32px, 4.6vw, 52px);
+  letter-spacing: 0.08em;
+}
+.masthead--bench .masthead__sub {
+  font-size: 14.5px;
+  line-height: 1.85;
+  max-width: 44em;
+  margin-top: 12px;
+}
