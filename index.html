@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>易象 · 六十四卦数字研习馆</title>
+<meta name="description" content="《周易》六十四卦的交互式研习空间：文王卦序矩阵、先天圆图、京房八宫、活态六爻画布与变易推演。">
+<meta name="theme-color" content="#F6F3EB">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="stylesheet" href="styles/core.css">
+<link rel="stylesheet" href="styles/atlas.css">
+<link rel="stylesheet" href="styles/gua.css">
+<link rel="stylesheet" href="styles/bian.css">
+<link rel="stylesheet" href="styles/pages.css">
+<link rel="stylesheet" href="styles/extra.css">
+</head>
+<body>
+<div id="root"></div>
+<noscript>
+  <div style="max-width:640px;margin:14vh auto;padding:0 28px;font-family:serif;line-height:2">
+    <h1 style="font-size:40px;letter-spacing:.12em">易象</h1>
+    <p style="color:#6E6A61">此馆以六爻数理为骨架，需要 JavaScript 方可呈现出卦象的交互与推演。请在浏览器设置中启用后再来。</p>
+  </div>
+</noscript>
+<script type="module">
+  import { boot } from './js/app.js';
+  boot().catch((e) => {
+    console.error(e);
+    (document.getElementById('root') || document.getElementById('stage')).innerHTML =
+      '<div style="max-width:640px;margin:14vh auto;padding:0 28px;font-family:serif;line-height:2">' +
+      '<h1 style="font-size:36px;letter-spacing:.12em">载入未成</h1>' +
+      '<p style="color:#6E6A61">页面在初始化时遇到了问题。若是直接双击打开的文件，浏览器会阻止 ES 模块加载——请通过本地服务器访问（例如在目录内执行 <code>python3 -m http.server</code>）。</p></div>';
+  });
+</script>
+</body>
+</html>

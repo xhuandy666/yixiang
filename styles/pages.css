@@ -1,0 +1,352 @@
+/* ==========================================================================
+   八经卦基石 / 研习录 / 凡例
+   ========================================================================== */
+
+/* ---------- 八经卦 ---------- */
+.jing-intro {
+  padding: clamp(28px, 4vw, 46px) 0 0;
+}
+.jing-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--rule-strong);
+  border-left: 1px solid var(--rule-faint);
+  margin-top: clamp(20px, 3vw, 32px);
+}
+.tri {
+  border-right: 1px solid var(--rule-faint);
+  border-bottom: 1px solid var(--rule-faint);
+  padding: 20px 16px 18px;
+  position: relative;
+  transition: background-color 220ms var(--ease);
+}
+.tri:hover { background: var(--paper-sunk); }
+.tri__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tri__glyph { color: var(--ink-2); }
+.tri__no {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+.tri__name {
+  font-size: 30px;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+.tri__nature {
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+}
+.tri__body {
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--ink-2);
+}
+.tri__rows { margin-top: 14px; border-top: 1px solid var(--rule-faint); }
+.tri__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  border-bottom: 1px solid var(--rule-faint);
+}
+.tri__row:last-child { border-bottom: 0; }
+.tri__row span { color: var(--ink-3); letter-spacing: 0.08em; }
+.tri__row b { font-weight: 400; font-family: var(--serif); font-size: 13px; color: var(--ink); }
+.tri__el {
+  position: absolute;
+  top: 20px;
+  right: 16px;
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+
+.jing-pair {
+  margin-top: clamp(34px, 5vw, 56px);
+  border-top: 1px solid var(--rule-strong);
+  padding-top: 22px;
+}
+.jing-pair__title {
+  font-size: 19px;
+  letter-spacing: 0.12em;
+  margin-bottom: 18px;
+}
+.diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(22px, 4vw, 46px);
+}
+.diagram figure { margin: 0; }
+.diagram svg { width: 100%; height: auto; }
+.diagram figcaption {
+  margin-top: 12px;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+}
+
+/* ---------- 研习录 ---------- */
+.lu-head {
+  padding: clamp(30px, 4vw, 52px) 0 clamp(20px, 2.6vw, 30px);
+  border-bottom: 1px solid var(--rule-strong);
+}
+.lu-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--rule);
+}
+.lu-stat {
+  padding: 20px 0 18px;
+  border-right: 1px solid var(--rule-faint);
+  padding-left: 2px;
+}
+.lu-stat:last-child { border-right: 0; }
+.lu-stat__n {
+  font-family: var(--serif);
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.lu-stat__n small {
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--ink-3);
+  letter-spacing: 0.1em;
+  margin-left: 4px;
+}
+.lu-stat__k {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
+
+.heat {
+  padding: clamp(24px, 3vw, 34px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.heat__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.heat__title { font-size: 19px; letter-spacing: 0.1em; }
+.heat__legend {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+}
+.heat__legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.heatgrid {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 4px;
+}
+.heatcell {
+  aspect-ratio: 1;
+  border: 1px solid var(--rule-faint);
+  display: grid;
+  place-items: center;
+  font-family: var(--sans);
+  font-size: 9px;
+  color: var(--ink-3);
+  border-radius: 1px;
+  transition: transform 180ms var(--ease), border-color 180ms var(--ease);
+}
+.heatcell:hover { transform: scale(1.14); border-color: var(--cin-line); z-index: 2; }
+.heatcell[data-l="seen"] { background: color-mix(in srgb, var(--cin) 14%, transparent); color: var(--ink-2); }
+.heatcell[data-l="reading"] { background: color-mix(in srgb, var(--cin) 34%, transparent); color: var(--paper); }
+.heatcell[data-l="mastered"] { background: var(--cin); color: #F7F2E7; border-color: var(--cin); }
+
+.lu-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 50px);
+  padding-top: clamp(24px, 3vw, 34px);
+}
+.lu-block { border-top: 1px solid var(--rule-strong); padding-top: 18px; }
+.lu-block__title {
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+.lu-block__sub {
+  font-family: var(--sans);
+  font-size: 11px;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+  margin-bottom: 14px;
+}
+
+/* 闪卡 */
+.flash {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper-raise);
+  padding: 20px;
+  text-align: center;
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  position: relative;
+}
+.flash__hint {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+}
+.flash__name {
+  font-size: 40px;
+  letter-spacing: 0.2em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.flash__qa {
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: var(--ink-2);
+  max-width: 26em;
+}
+.flash__btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.flash__btns .btn { padding: 7px 13px; font-size: 12px; }
+.flash.is-empty { color: var(--ink-3); }
+
+/* 笔记索引 */
+.noteitem {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule-faint);
+  width: 100%;
+  text-align: left;
+  transition: color 180ms var(--ease);
+}
+.noteitem:hover { color: var(--cin); }
+.noteitem__n {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-3);
+  flex: none;
+}
+.noteitem__t { font-size: 14.5px; letter-spacing: 0.04em; flex: none; }
+.noteitem__x {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
+  text-align: right;
+}
+.empty {
+  padding: 26px 0;
+  font-size: 13.5px;
+  line-height: 1.95;
+  color: var(--ink-3);
+}
+
+/* 数据管理 */
+.databox {
+  margin-top: 28px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper-sunk);
+}
+.databox__title {
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+}
+.databox__row { display: flex; gap: 8px; flex-wrap: wrap; }
+.danger { color: var(--cin); border-color: var(--cin-line); }
+
+/* ---------- 凡例 ---------- */
+.guide {
+  max-width: 44em;
+  padding-bottom: 20px;
+}
+.guide h2 {
+  font-size: 21px;
+  letter-spacing: 0.1em;
+  margin: clamp(30px, 4vw, 44px) 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+}
+.guide p {
+  font-size: 15px;
+  line-height: 2.05;
+  color: var(--ink-soft);
+  margin-bottom: 12px;
+}
+.guide ul { margin: 10px 0 14px; }
+.guide li {
+  font-size: 14.5px;
+  line-height: 1.95;
+  color: var(--ink-soft);
+  padding-left: 18px;
+  position: relative;
+  margin-bottom: 6px;
+}
+.guide li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.85em;
+  width: 4px;
+  height: 4px;
+  background: var(--cin);
+  transform: rotate(45deg);
+}
+.guide b { color: var(--ink); font-weight: 400; }
+
+@media (max-width: 1000px) {
+  .jing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .diagram { grid-template-columns: minmax(0, 1fr); }
+  .lu-cols { grid-template-columns: minmax(0, 1fr); }
+  .lu-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .heatgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .tri__name { font-size: 24px; }
+}

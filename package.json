@@ -1,0 +1,12 @@
+{
+  "name": "yixiang",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pretest": "python3 -I docs/verify.py && python3 scripts/package_site.py",
+    "test": "node --test tests/learning.cjs tests/offline-updates.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

@@ -1,0 +1,262 @@
+/* ==========================================================================
+   变易实验室
+   ========================================================================== */
+
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: start;
+  padding-top: clamp(24px, 3vw, 36px);
+}
+
+.lab__stage {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper-raise);
+  padding: 22px 20px;
+}
+.lab__hint {
+  font-family: var(--sans);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.biglines {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.bigrow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 12px;
+}
+.bigrow__lbl {
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+  text-align: right;
+}
+.bigbar {
+  display: flex;
+  gap: 10px;
+  height: 22px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background-color 180ms var(--ease);
+  padding: 3px 2px;
+}
+.bigbar:hover { background: var(--paper-sunk); }
+.bigbar i {
+  flex: 1;
+  background: var(--ink);
+  border-radius: 1px;
+  transition: background-color 220ms var(--ease);
+}
+.bigbar.yin i { flex: none; width: 45.4%; }
+.bigbar.is-on i { background: var(--cin); }
+.bigrow__act {
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.lab__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+/* 结果 */
+.result { display: grid; gap: 0; }
+.rescard {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper-raise);
+  padding: 16px 18px 17px;
+  margin-bottom: 12px;
+}
+.rescard--main { border-color: var(--rule-strong); }
+.rescard--bian { border-top: 2px solid var(--cin); }
+.rescard__k {
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+  margin-bottom: 9px;
+  display: flex;
+  justify-content: space-between;
+}
+.rescard--bian .rescard__k { color: var(--cin); }
+.rescard__body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.rescard__name {
+  font-size: 24px;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+}
+.rescard__meta {
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  margin-top: 3px;
+}
+.rescard__theme {
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--ink-2);
+  margin-top: 10px;
+}
+.rescard__gua {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--rule-faint);
+  font-size: 15px;
+  line-height: 1.95;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+.relgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.relgrid a {
+  padding: 12px 10px;
+  text-align: center;
+  border-right: 1px solid var(--rule-faint);
+  transition: background-color 180ms var(--ease);
+}
+.relgrid a:last-child { border-right: 0; }
+.relgrid a:hover { background: var(--paper-sunk); }
+.relgrid__k {
+  display: block;
+  font-family: var(--sans);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+.relgrid__v { font-size: 15px; letter-spacing: 0.06em; }
+.relgrid a:hover .relgrid__v { color: var(--cin); }
+
+/* 起卦 */
+.cast {
+  margin-top: 26px;
+  border-top: 1px solid var(--rule-strong);
+  padding-top: 20px;
+}
+.cast__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.cast__title { font-size: 18px; letter-spacing: 0.1em; }
+.cast__sub {
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--ink-2);
+  max-width: 42em;
+  margin-bottom: 16px;
+}
+.cast__coins {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.coin {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+  display: grid;
+  place-items: center;
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--ink-2);
+  transition: transform 320ms var(--ease-settle), border-color 240ms var(--ease), color 240ms var(--ease), background-color 240ms var(--ease);
+  background: var(--paper-raise);
+}
+.coin.is-yang { border-color: var(--cin); color: var(--cin); background: var(--cin-soft); }
+.coin.is-flip { animation: coinflip 520ms var(--ease-settle); }
+@keyframes coinflip {
+  0%   { transform: rotateY(0) scale(1); }
+  50%  { transform: rotateY(540deg) scale(1.14); }
+  100% { transform: rotateY(1080deg) scale(1); }
+}
+.cast__log {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  line-height: 1.9;
+  margin-top: 12px;
+  white-space: pre-wrap;
+  letter-spacing: 0.02em;
+}
+
+/* 大衍之数 */
+.daYan {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.daYan__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px 22px;
+  margin-top: 12px;
+}
+.daYan__step {
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+.daYan__step b {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--cin);
+  letter-spacing: 0.06em;
+  margin-bottom: 3px;
+  font-weight: 400;
+}
+
+@media (max-width: 900px) {
+  .lab { grid-template-columns: minmax(0, 1fr); }
+}
+
+.yarrow-example { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.yarrow-example label { font: 13px var(--sans); }
+.yarrow-example select { font: inherit; background: var(--paper); color: var(--ink); }
+.yarrow-example output { display: block; padding-block: 12px; font-size: 14px; line-height: 1.85; }
+.yarrow-example ol { padding-left: 1.6em; }
+.yarrow-example p { margin-top: .7em; }
+.yarrow-example a { text-decoration: underline; }
+.yarrow-example button:disabled { opacity: .45; }
