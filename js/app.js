@@ -32,6 +32,17 @@ const ICONS = {
 
 /* 首次下载完成与更新接管由浏览器管理；已激活的版本可立即离线使用。 */
 async function prepareLibrary() {
+  /* 打开时若已有旧版本在服务，说明这是更新后的接管：新的 Service Worker
+     激活后页内资源全部作废，主动重载一次换成新文件，用户不必关标签页。
+     首次安装没有 controller，此时不该重载（会白闪一下）。 */
+  let reloading = false;
+  const hadController = Boolean(navigator.serviceWorker?.controller);
+  navigator.serviceWorker?.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+
   if (!window.isSecureContext || !('serviceWorker' in navigator)) {
     return '当前浏览器环境仅支持在线阅读。';
   }

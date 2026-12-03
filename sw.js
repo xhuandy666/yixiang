@@ -1,6 +1,6 @@
 /* 发布静态文件有变动时，同时递增修订号。不同子目录的站点独立管理缓存。 */
 const prefix = 'yixiang:' + self.registration.scope + ':';
-const version = prefix + '2026-12-02.13';
+const version = prefix + '2026-12-02.14';
 const files = [
   'index.html', 'manifest.webmanifest', 'data/hexagrams.json',
   'assets/icon.svg', 'assets/icon-180.png', 'assets/icon-192.png', 'assets/icon-512.png',
@@ -15,9 +15,13 @@ const urls = new Set(files.map(path => new URL(path, self.registration.scope).hr
 const entry = new URL('index.html', self.registration.scope).href;
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(version).then(cache =>
-    cache.addAll([...urls].map(url => new Request(url, { cache: 'reload' })))
-  ));
+  event.waitUntil((async () => {
+    const cache = await caches.open(version);
+    await cache.addAll([...urls].map(url => new Request(url, { cache: 'reload' })));
+    /* 不主动接管的话，新版本要等到本站所有标签页关闭才激活，用户会一直看到旧缓存。
+       本站模块在 app.js 里一次性 import，没有懒加载，接管后不会新旧混用。 */
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
