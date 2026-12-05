@@ -112,9 +112,11 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
       const phone = await touch.newPage();
       await phone.goto(root + '#/gua/63');
       await phone.waitForFunction(() => navigator.serviceWorker.controller);
-      assert.equal(await phone.locator('html').getAttribute('data-theme'), 'day');
-      await phone.locator('[data-act=theme]').tap();
+      assert.match(await phone.locator('html').getAttribute('data-sky'), /^(dawn|noon|dusk|night)$/);
+      await phone.locator('[data-act=sky]').tap();
+      await phone.locator('[data-pick=night]').tap();
       assert.equal(await phone.locator('html').getAttribute('data-theme'), 'night');
+      assert.equal(await phone.locator('html').getAttribute('data-sky'), 'night');
       await touch.setOffline(true);
       await phone.locator('#li-0 .li__text [data-gloss="咎"]').tap();
       await phone.waitForFunction(()=>document.querySelector('#glossPop img')?.naturalWidth > 0);

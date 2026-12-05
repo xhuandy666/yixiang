@@ -44,8 +44,8 @@
   --gilt:   #A8955F;   /* 泥金，仅用于乾的箔点与描边 */
 
   /* 五行色做面染时的统一强度 */
-  --tint: 9%;
-  --tint-strong: 17%;
+  --tint: 14%;
+  --tint-strong: 24%;
 
   --grain-opacity: 0.055;
   --grain-blend: multiply;
@@ -57,58 +57,149 @@
   --mono:  ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
 
   --shadow-seal: 0 1px 2px rgba(30, 29, 26, 0.16);
-  --shadow-lift: 0 18px 48px -28px rgba(30, 29, 26, 0.42);
   --shadow-card: 0 1px 0 rgba(30, 29, 26, 0.04);
+
+  /* 方向性投影：光源位置随天色而变，影子的方向与长度跟着变 */
+  --shadow-x: 0px;
+  --shadow-y: 14px;
+  --shadow-blur: 44px;
+  --shadow-spread: -26px;
+  --shadow-ink: rgba(30, 29, 26, 0.4);
+  --glow: 0;
+  --shadow-lift: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) var(--shadow-ink);
 
   --ease: cubic-bezier(0.22, 0.61, 0.24, 1);
   --ease-settle: cubic-bezier(0.16, 0.84, 0.28, 1);
 
   --rail-h: 60px;
   --page-max: 1360px;
+
+  /* 字号阶梯：五档角色，约 1.25 倍模数。
+     一律用 em，叠在各页自己的基准字号之上——星图的大标题、卦页的长文、
+     实验室的紧凑工具仍然各有体温，这里只统一「同一角色该多大」。 */
+  --fs-title: 2.2em;      /* 题签 */
+  --fs-classic-lg: 1.35em;/* 卦辞 */
+  --fs-classic: 1.08em;   /* 经文 */
+  --fs-section: 1.08em;   /* 章节 */
+  --fs-body: 1em;         /* 正文 */
+  --fs-note: 0.84em;      /* 注文：白话、小象、研读 */
+  --fs-note-sm: 0.73em;   /* 批注 */
+  --fs-meta: 0.6em;       /* 眉批 */
+
+  /* 三级字体：题签用粗宋（系统装了粗宋就是真粗宋，没装也不会坏），
+     正文用宋，数字用等宽。 */
+  --serif-display: var(--serif);
 }
 
+/* ---------- 夜 · 玄青 ----------
+   不再是「把纸涂黑」，而是观星台：底取玄青，墨取月白，五行色改为自发光。 */
 [data-theme="night"] {
-  --paper:        #131311;
-  --paper-sunk:   #1C1B18;
-  --paper-raise:  #211F1B;
-  --ink:          #E6E1D6;
-  --ink-soft:     #CFC9BD;
-  --ink-2:        #8C867A;
-  --ink-3:        #6A665D;
+  --paper:        #0E1116;
+  --paper-sunk:   #141920;
+  --paper-raise:  #1A2029;
+  --ink:          #DDE3EA;
+  --ink-soft:     #C3CBD6;
+  --ink-2:        #8A94A3;
+  --ink-3:        #667080;
 
-  --cin:          #D14D3E;
-  --cin-soft:     rgba(209, 77, 62, 0.14);
-  --cin-line:     rgba(209, 77, 62, 0.38);
+  --cin:          #E0564A;
+  --cin-soft:     rgba(224, 86, 74, 0.16);
+  --cin-line:     rgba(224, 86, 74, 0.42);
 
-  --rule:         rgba(230, 225, 214, 0.14);
-  --rule-strong:  rgba(230, 225, 214, 0.3);
-  --rule-faint:   rgba(230, 225, 214, 0.065);
+  --rule:         rgba(221, 227, 234, 0.13);
+  --rule-strong:  rgba(221, 227, 234, 0.28);
+  --rule-faint:   rgba(221, 227, 234, 0.06);
 
-  --wood:  #7FAE8C;
-  --fire:  #C06848;
-  --earth: #B99A6A;
-  --metal: #B5B0A4;
-  --water: #74A0BC;
+  --wood:  #7FC79A;
+  --fire:  #E0704E;
+  --earth: #D0AE78;
+  --metal: #C6CEDA;
+  --water: #6FB2E0;
 
-  --t-qian: #B5B0A4;
-  --t-dui:  #B5B0A4;
-  --t-li:   #C06848;
-  --t-zhen: #7FAE8C;
-  --t-xun:  #7FAE8C;
-  --t-kan:  #74A0BC;
-  --t-gen:  #C0A070;
-  --t-kun:  #B79462;
-  --gilt:   #C9B77E;
+  --t-qian: #C6CEDA;
+  --t-dui:  #C6CEDA;
+  --t-li:   #E0704E;
+  --t-zhen: #7FC79A;
+  --t-xun:  #7FC79A;
+  --t-kan:  #6FB2E0;
+  --t-gen:  #D0AE78;
+  --t-kun:  #C2A06C;
+  --gilt:   #D8C48A;
 
-  --tint: 12%;
-  --tint-strong: 22%;
+  --tint: 14%;
+  --tint-strong: 26%;
 
-  --grain-opacity: 0.075;
+  --grain-opacity: 0.07;
   --grain-blend: screen;
 
-  --shadow-seal: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-lift: 0 18px 48px -26px rgba(0, 0, 0, 0.9);
+  --shadow-seal: 0 1px 2px rgba(0, 0, 0, 0.6);
   --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --shadow-x: 0px;
+  --shadow-y: 22px;
+  --shadow-blur: 60px;
+  --shadow-spread: -30px;
+  --shadow-ink: rgba(0, 0, 0, 0.8);
+  --glow: 1;
+}
+
+/* ---------- 晨 · 冷宣 ---------- 光自东来，影向右长 */
+[data-sky="dawn"] {
+  --paper:        #EEF0EC;
+  --paper-sunk:   #E4E7E2;
+  --paper-raise:  #F6F7F4;
+  --ink:          #1C2024;
+  --ink-soft:     #363C42;
+  --ink-2:        #6B7278;
+  --ink-3:        #969CA1;
+
+  --rule:         rgba(28, 32, 36, 0.13);
+  --rule-strong:  rgba(28, 32, 36, 0.27);
+  --rule-faint:   rgba(28, 32, 36, 0.06);
+
+  --grain-opacity: 0.04;
+  --shadow-x: 18px;
+  --shadow-y: 8px;
+  --shadow-blur: 40px;
+  --shadow-spread: -24px;
+  --shadow-ink: rgba(28, 32, 36, 0.3);
+}
+
+/* ---------- 暮 · 赭纸 ---------- 光自西来，影向左长 */
+[data-sky="dusk"] {
+  --paper:        #F1E7D6;
+  --paper-sunk:   #E8DCC8;
+  --paper-raise:  #F8F0E2;
+  --ink:          #241C16;
+  --ink-soft:     #3E332A;
+  --ink-2:        #7A6B5C;
+  --ink-3:        #A39585;
+
+  --rule:         rgba(36, 28, 22, 0.13);
+  --rule-strong:  rgba(36, 28, 22, 0.28);
+  --rule-faint:   rgba(36, 28, 22, 0.06);
+
+  --grain-opacity: 0.075;
+  --shadow-x: -20px;
+  --shadow-y: 9px;
+  --shadow-blur: 44px;
+  --shadow-spread: -24px;
+  --shadow-ink: rgba(60, 38, 16, 0.36);
+}
+
+/* ---------- 可插值的天色参数 ----------
+   注册成 <length>/<color> 后，天色切换时影子会连续滑移，而不是整块跳变。 */
+@property --shadow-x { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --shadow-y { syntax: "<length>"; inherits: true; initial-value: 14px; }
+@property --shadow-blur { syntax: "<length>"; inherits: true; initial-value: 44px; }
+@property --shadow-spread { syntax: "<length>"; inherits: true; initial-value: -26px; }
+@property --shadow-ink { syntax: "<color>"; inherits: true; initial-value: rgba(30, 29, 26, 0.4); }
+@property --glow { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+html {
+  transition:
+    --shadow-x 1200ms var(--ease), --shadow-y 1200ms var(--ease),
+    --shadow-blur 1200ms var(--ease), --shadow-spread 1200ms var(--ease),
+    --shadow-ink 1200ms var(--ease), --glow 1200ms var(--ease);
 }
 
 /* ---------- reset ---------- */
@@ -131,7 +222,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   min-height: 100vh;
-  transition: background-color 420ms var(--ease), color 420ms var(--ease);
+  transition: background-color 1200ms var(--ease), color 1200ms var(--ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -158,7 +249,210 @@ a { color: inherit; text-decoration: none; }
   pointer-events: none;
   opacity: var(--grain-opacity);
   mix-blend-mode: var(--grain-blend);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
+  background-image:
+    repeating-linear-gradient(to bottom, rgba(30, 29, 26, 0.055) 0 1px, transparent 1px 4px),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.5' numOctaves='2' seed='4' stitchTiles='stitch'/></filter><rect width='320' height='320' filter='url(%23f)' opacity='0.45'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- 星野 ----------
+   夜间才显形。--stars 由 app.js 在启动时生成一张 460px 的随机星图瓦片，
+   三层错峰呼吸，避免整片同步闪烁。z-index 取负值：画在纸色之上、内容之下。 */
+.stars {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1400ms var(--ease);
+  background-image:
+    var(--stars0, none),
+    radial-gradient(120% 90% at 50% -12%, rgba(58, 84, 142, 0.34), transparent 62%),
+    radial-gradient(80% 62% at 88% 112%, rgba(118, 68, 92, 0.18), transparent 60%);
+  background-size: 613px 613px, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat;
+}
+.stars::before,
+.stars::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.stars::before {
+  background-image: var(--stars1, none);
+  background-size: 877px 877px;
+  animation: twinkle 5.2s ease-in-out infinite alternate;
+}
+.stars::after {
+  background-image: var(--stars2, none);
+  background-size: 1013px 1013px;
+  animation: twinkle 7.4s ease-in-out infinite alternate-reverse;
+}
+@keyframes twinkle { from { opacity: 0.22; } to { opacity: 1; } }
+[data-sky="dawn"] .stars { opacity: 0.2; }
+[data-sky="dusk"] .stars { opacity: 0.1; }
+[data-theme="night"] .stars { opacity: 0.78; }
+
+/* ---------- 日月换天 ----------
+   只在切换天色的那 1.2 秒里出现：日或月沿一条弧线划过天顶，随后隐去。 */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sky__disc {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  opacity: 0;
+  transform-origin: 50% 230vh;
+  background: radial-gradient(circle at 35% 35%, #FFF6D8, #F2B45A 62%, #C97A2B);
+  box-shadow: 0 0 44px 14px rgba(242, 180, 90, 0.34);
+}
+.sky[data-sweep="to-night"] .sky__disc {
+  background: radial-gradient(circle at 35% 35%, #F2F6FF, #B9C8E0 62%, #7C8CA8);
+  box-shadow: 0 0 40px 12px rgba(160, 190, 240, 0.3);
+}
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(255, 214, 150, 0.3), transparent 62%);
+}
+.sky[data-sweep="to-night"]::after {
+  background: radial-gradient(120% 80% at 50% 0%, rgba(150, 190, 255, 0.24), transparent 62%);
+}
+.sky.is-running::after { animation: sky-wash 1200ms var(--ease) both; }
+.sky.is-running[data-sweep="to-day"] .sky__disc   { animation: sky-rise 1200ms var(--ease-settle) both; }
+.sky.is-running[data-sweep="to-night"] .sky__disc { animation: sky-set 1200ms var(--ease-settle) both; }
+@keyframes sky-wash { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+@keyframes sky-rise {
+  0%   { transform: rotate(-52deg); opacity: 0; }
+  20%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: rotate(8deg); opacity: 0; }
+}
+@keyframes sky-set {
+  0%   { transform: rotate(-8deg); opacity: 0; }
+  20%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: rotate(52deg); opacity: 0; }
+}
+
+/* ---------- 天色开关 ---------- */
+.skyctl { position: relative; flex: none; }
+/* 选择器带上 .skyctl 提高权重：本段在 .iconbtn 之前定义，否则 34px 定宽会赢过 width:auto */
+.skyctl .skyctl__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  padding: 0 10px;
+  gap: 6px;
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.skyctl__char { line-height: 1; }
+.skyctl__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 50;
+  min-width: 184px;
+  padding: 6px;
+  background: var(--paper-raise);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  box-shadow: var(--shadow-lift);
+  animation: popin 200ms var(--ease-settle);
+}
+.skyctl__menu[hidden] { display: none; }
+.skyctl__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  text-align: left;
+  border-radius: 2px;
+  transition: background-color 180ms var(--ease), color 180ms var(--ease);
+}
+.skyctl__item:hover { background: var(--paper-sunk); color: var(--ink); }
+.skyctl__item[aria-checked="true"] { color: var(--ink); }
+.skyctl__item[aria-checked="true"]::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  background: var(--cin);
+  transform: rotate(45deg);
+}
+.skyctl__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+  flex: none;
+}
+.skyctl__dot--auto  { background: linear-gradient(135deg, #EEF0EC 0 50%, #0E1116 50% 100%); }
+.skyctl__dot--dawn  { background: #EEF0EC; }
+.skyctl__dot--noon  { background: #F6F3EB; }
+.skyctl__dot--dusk  { background: #F1E7D6; }
+.skyctl__dot--night { background: #0E1116; }
+.skyctl__sep { height: 1px; margin: 5px 4px; background: var(--rule); }
+.skyctl__time { margin-left: auto; font-size: 10.5px; color: var(--ink-3); letter-spacing: 0.04em; }
+
+/* ---------- 夜间：五行色自发光 ---------- */
+[data-theme="night"] .tri__glyph,
+[data-theme="night"] .palace__sym {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 62%, transparent));
+}
+[data-theme="night"] .tri::before { box-shadow: 0 0 12px color-mix(in srgb, var(--c) 55%, transparent); }
+[data-theme="night"] .node rect { filter: drop-shadow(0 0 2px rgba(214, 230, 255, 0.55)); }
+[data-theme="night"] .node.is-active rect,
+[data-theme="night"] .node:hover rect { filter: drop-shadow(0 0 5px var(--cin)); }
+
+/* ---------- 静 ----------
+   一键回到纯纸墨：关掉星野、日月、辉光与入场动效。给「累」的读者一个出口。 */
+[data-calm] .stars,
+[data-calm] .sky { display: none; }
+[data-calm] .grain { opacity: 0.03; }
+[data-calm] .tri__glyph,
+[data-calm] .palace__sym,
+[data-calm] .node rect { filter: none; }
+[data-calm] .tri::before { box-shadow: none; }
+[data-calm] *,
+[data-calm] *::before,
+[data-calm] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* 数字等宽：计数、卦号、策数对齐，读数跳动时不抖 */
+.lu-stat__n,
+.cell__num,
+.cmdk__num,
+.noteitem__n,
+.palace__item .n,
+.facts-panel b,
+.yarrow-viz__legend b,
+.cast__log,
+.daily__date,
+.heatcell {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- 顶栏 ---------- */
@@ -302,10 +596,11 @@ a { color: inherit; text-decoration: none; }
   position: relative;
 }
 .masthead__title {
+  font-family: var(--serif-display);
   font-size: clamp(40px, 7vw, 82px);
   line-height: 1.06;
   letter-spacing: 0.06em;
-  font-weight: 400;
+  font-weight: 600;
   color: var(--ink);
 }
 .masthead__sub {
@@ -537,7 +832,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* 星图：圆图缓缓转正。全站唯一的「仰观」动作。 */
-.enter-atlas .wheel { animation: wheelturn 760ms var(--ease-settle) both; }
+.enter-atlas .wheel { animation: wheelturn 1100ms var(--ease-settle) both; }
 @keyframes wheelturn {
   from { opacity: 0; transform: rotate(-7deg) scale(0.965); }
   to   { opacity: 1; transform: none; }
@@ -546,13 +841,8 @@ a { color: inherit; text-decoration: none; }
 .enter-atlas .matrix-wrap,
 .enter-atlas .palaces { animation: viewin 420ms var(--ease-settle) both; }
 
-/* 卦页：六爻自初爻向上依次画出。卦自下生，读者的第一眼落在初爻。 */
-.enter-gua .lrow { animation: linedraw 340ms var(--ease-settle) both; }
-@keyframes linedraw {
-  from { opacity: 0; transform: translateX(-10px); clip-path: inset(0 100% 0 0); }
-  to   { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
-}
-/* 画布本体与右栏各自淡入，不与爻线的节奏打架 */
+/* 卦页：六爻自初爻向上依次落墨（见 gua.css 的 inkdraw）。
+   画布本体与右栏各自淡入，不与爻线的节奏打架 */
 .enter-gua .canvas { animation: viewin 380ms var(--ease-settle) both; }
 .enter-gua .gua-title { animation: viewin 420ms var(--ease-settle) both; }
 

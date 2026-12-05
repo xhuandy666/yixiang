@@ -155,6 +155,52 @@
   letter-spacing: 0.04em;
 }
 
+/* ---------- 你的星图 ----------
+   圆图几何与配色全部复用 atlas.css，这里只做三件事：
+   不自转（这是「你的」记录，应当静止）、按掌握度分级点亮、给出尺寸。 */
+.starmap { max-width: 520px; margin: 6px auto 0; }
+.starmap svg { width: 100%; height: auto; overflow: visible; }
+.starmap .wheel__spin,
+.starmap .wheel__spin text,
+.starmap .node { animation: none; }
+.starmap .node { cursor: pointer; }
+.starmap .node rect {
+  fill: var(--ink-3);
+  opacity: 0.42;
+  transition: fill 260ms var(--ease), opacity 260ms var(--ease);
+}
+.starmap .node[data-level="seen"] rect { fill: var(--ink-2); opacity: 0.82; }
+.starmap .node[data-level="reading"] rect { fill: var(--cin); opacity: 0.62; }
+.starmap .node[data-level="mastered"] rect {
+  fill: var(--cin);
+  opacity: 1;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cin) 78%, transparent));
+}
+.starmap .node:hover rect,
+.starmap .node:focus-visible rect { fill: var(--cin); opacity: 1; }
+.starmap .node:focus-visible { outline: none; }
+.starmap .node:focus-visible .node__hit { stroke: var(--cin); stroke-width: 1.2; }
+.starmap__key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 1px;
+  vertical-align: middle;
+}
+.starmap__key--none { background: var(--ink-3); opacity: 0.42; }
+.starmap__key--seen { background: var(--ink-2); }
+.starmap__key--reading { background: var(--cin); opacity: 0.62; }
+.starmap__key--mastered { background: var(--cin); box-shadow: 0 0 4px var(--cin); }
+.heat__note {
+  margin-top: 14px;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  text-align: center;
+}
+
 /* ---------- 研习录 ---------- */
 .lu-head {
   padding: clamp(30px, 4vw, 52px) 0 clamp(20px, 2.6vw, 30px);

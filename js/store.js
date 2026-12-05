@@ -7,7 +7,11 @@ const KEY = 'yixiang.v1';
 
 const BLANK = () => ({
   version: 1,
-  theme: null,              // 'day' | 'night' | null（跟随系统）
+  theme: null,              // 旧版遗留：'day' | 'night' | null
+  sky: null,                // 'dawn' | 'noon' | 'dusk' | 'night' | 'auto' | null（null 即随时间）
+  calm: false,              // 静：关闭氛围层与动效
+  sound: false,             // 声音：默认关闭，由用户主动开启
+  dailyOff: false,          // 今日之象：用户主动收起后不再显示
   progress: {},             // { [num]: 'none'|'seen'|'reading'|'mastered' }
   notes: {},                // { [num]: string }
   lineNotes: {},            // { `num:idx`: string }
@@ -35,6 +39,12 @@ function read() {
 
 export function init() {
   state = read();
+  /* 旧档案只有 day/night。迁移成明确的天色，
+     否则老用户显式选过的「夜」会被「随时间流转」悄悄改掉。 */
+  if (state.sky === null && state.theme) {
+    state.sky = state.theme === 'night' ? 'night' : 'noon';
+    persist();
+  }
   if (!state.createdAt) { state.createdAt = Date.now(); persist(); }
   return state;
 }
@@ -57,6 +67,29 @@ export function setTheme(t) {
   persist();
 }
 export function storedTheme() { return get().theme; }
+
+/* ---------- 天色 ---------- */
+export const SKIES = ['dawn', 'noon', 'dusk', 'night'];
+export function setSky(s) {
+  get().sky = s;
+  persist();
+}
+export function storedSky() { return get().sky; }
+export function setCalm(v) {
+  get().calm = Boolean(v);
+  persist();
+}
+export function storedCalm() { return Boolean(get().calm); }
+export function setSound(v) {
+  get().sound = Boolean(v);
+  persist();
+}
+export function storedSound() { return Boolean(get().sound); }
+export function setDailyOff(v) {
+  get().dailyOff = Boolean(v);
+  persist();
+}
+export function storedDailyOff() { return Boolean(get().dailyOff); }
 
 /* ---------- 掌握状态 ---------- */
 export const LEVELS = [
@@ -229,6 +262,8 @@ export function importAll(json) {
   )) invalid();
   next.excerpts = [...new Set(next.excerpts)];
   if (![null, 'day', 'night'].includes(next.theme) || !Array.isArray(next.sessions)) invalid();
+  if (![null, 'auto', ...SKIES].includes(next.sky) || typeof next.calm !== 'boolean') invalid();
+  if (typeof next.sound !== 'boolean' || typeof next.dailyOff !== 'boolean') invalid();
   if (next.createdAt !== null && !timestamp(next.createdAt)) invalid();
   if (next.lastVisit !== null && (!record(next.lastVisit) || !validId(next.lastVisit.num) || !timestamp(next.lastVisit.at))) invalid();
   next.createdAt ||= Date.now();

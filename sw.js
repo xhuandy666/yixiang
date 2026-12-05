@@ -1,13 +1,13 @@
 /* 发布静态文件有变动时，同时递增修订号。不同子目录的站点独立管理缓存。 */
 const prefix = 'yixiang:' + self.registration.scope + ':';
-const version = prefix + '2026-12-02.14';
+const version = prefix + '2026-12-05.4';
 const files = [
   'index.html', 'manifest.webmanifest', 'data/hexagrams.json',
   'assets/icon.svg', 'assets/icon-180.png', 'assets/icon-192.png', 'assets/icon-512.png',
   'styles/core.css', 'styles/atlas.css', 'styles/gua.css', 'styles/bian.css',
   'styles/pages.css', 'styles/extra.css',
   'assets/seals/zhen.svg', 'assets/seals/fu.svg', 'assets/seals/jiu.svg',
-  'js/yarrow.js', 'js/app.js', 'js/engine.js', 'js/corpus.js', 'js/store.js',
+  'js/yarrow.js', 'js/app.js', 'js/engine.js', 'js/corpus.js', 'js/store.js', 'js/wheel.js', 'js/cmdk.js', 'js/sound.js',
   'js/views/atlas.js', 'js/views/hex.js', 'js/views/jing.js',
   'js/views/bian.js', 'js/views/lu.js', 'js/views/guide.js',
 ];

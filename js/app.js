@@ -5,8 +5,10 @@
    ============================================================================= */
 
 import * as Store from './store.js';
-import { loadCorpus, allHex } from './corpus.js';
-import { GLOSSARY, pad2 } from './engine.js';
+import { loadCorpus, allHex, getHex } from './corpus.js';
+import { GLOSSARY, pad2, zongOf } from './engine.js';
+import { wireCmdk } from './cmdk.js';
+import { setSound, play } from './sound.js';
 
 import renderAtlas, { wireAtlas } from './views/atlas.js';
 import renderHex from './views/hex.js';
@@ -69,29 +71,162 @@ async function prepareLibrary() {
 }
 let libraryStatus;
 
-/* ---------- 主题 ---------- */
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+/* ---------- 天色 ----------
+   四时天色：晨（卯辰）、昼（巳午未申）、暮（酉戌）、夜（亥子丑寅）。
+   默认随本机时间流转，也可以手动锁定某一刻。数据层仍写 data-theme，
+   让既有 [data-theme="night"] 规则继续生效；data-sky 负责晨暮的差异。 */
+const SKY_CHAR = { dawn: '晨', noon: '昼', dusk: '暮', night: '夜' };
+const SKY_NAME = {
+  dawn: '晨 · 卯辰', noon: '昼 · 巳午未申', dusk: '暮 · 酉戌', night: '夜 · 亥子丑寅',
+};
+const SKY_META = { dawn: '#EEF0EC', noon: '#F6F3EB', dusk: '#F1E7D6', night: '#0E1116' };
 
-function resolveTheme() {
-  const stored = Store.storedTheme();
-  if (stored) return stored;
-  return prefersDark.matches ? 'night' : 'day';
+function skyFromHour(h) {
+  if (h >= 5 && h < 9) return 'dawn';
+  if (h >= 9 && h < 17) return 'noon';
+  if (h >= 17 && h < 21) return 'dusk';
+  return 'night';
 }
-function applyTheme(t) {
-  document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', t === 'night' ? '#131311' : '#F6F3EB');
-  const btn = document.querySelector('[data-act="theme"]');
+function resolveSky() {
+  const stored = Store.storedSky();
+  if (stored && stored !== 'auto') return stored;
+  return skyFromHour(new Date().getHours());
+}
+
+let sweepTimer;
+function runSweep(dir) {
+  const sky = document.querySelector('.sky');
+  if (!sky) return;
+  if (document.documentElement.dataset.calm === '1'
+    || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  sky.dataset.sweep = dir;
+  sky.classList.remove('is-running');
+  void sky.offsetWidth;
+  sky.classList.add('is-running');
+  clearTimeout(sweepTimer);
+  sweepTimer = setTimeout(() => sky.classList.remove('is-running'), 1400);
+}
+
+function applySky(sky, { sweep = false } = {}) {
+  const root = document.documentElement;
+  const prev = root.dataset.sky;
+  root.dataset.sky = sky;
+  root.dataset.theme = sky === 'night' ? 'night' : 'day';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', SKY_META[sky]);
+  const btn = document.querySelector('[data-act="sky"]');
   if (btn) {
-    btn.innerHTML = t === 'night' ? ICONS.sun : ICONS.moon;
-    btn.setAttribute('aria-label', t === 'night' ? '切换到日间宣纸模式' : '切换到夜间秉烛模式');
-    btn.title = t === 'night' ? '秉烛夜研 → 宣纸晨读' : '宣纸晨读 → 秉烛夜研';
+    btn.innerHTML = (sky === 'night' ? ICONS.moon : ICONS.sun)
+      + `<span class="skyctl__char">${SKY_CHAR[sky]}</span>`;
+    btn.setAttribute('aria-label', `天色：${SKY_NAME[sky]}，点击切换`);
+    btn.title = `天色 · ${SKY_NAME[sky]}`;
   }
+  syncSkyMenu();
+  if (sweep && prev && prev !== sky) runSweep(sky === 'night' ? 'to-night' : 'to-day');
+}
+
+function applyCalm(on) {
+  /* 关闭时必须删掉属性：留一个空的 data-calm 会让 [data-calm] 选择器继续命中 */
+  if (on) document.documentElement.dataset.calm = '1';
+  else delete document.documentElement.dataset.calm;
+}
+
+function syncSkyMenu() {
+  const picked = Store.storedSky() || 'auto';
+  document.querySelectorAll('[data-pick]').forEach(el => {
+    el.setAttribute('aria-checked', String(el.dataset.pick === picked));
+  });
+  const calm = document.querySelector('[data-calm-toggle]');
+  if (calm) calm.setAttribute('aria-checked', String(Store.storedCalm()));
+  const sound = document.querySelector('[data-sound-toggle]');
+  if (sound) sound.setAttribute('aria-checked', String(Store.storedSound()));
+}
+
+/* 星野瓦片：一次性生成 460px 的随机星图，交给 --stars 供 .stars 三层复用 */
+function installStars() {
+  /* 三张互质尺寸的星图叠在一起，合并后的图案要十几万像素才重复一次，
+     肉眼看不出瓦片边界。三层各自错峰呼吸。 */
+  const tiles = [
+    { size: 613, n: 34, seed: 20261205, bright: 6 },
+    { size: 877, n: 30, seed: 77123, bright: 5 },
+    { size: 1013, n: 26, seed: 4099, bright: 4 },
+  ];
+  tiles.forEach((tile, layer) => {
+    let seed = tile.seed;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    let dots = '';
+    for (let i = 0; i < tile.n; i++) {
+      const big = i % tile.bright === 0;   // 亮星带一圈柔光
+      const r = big ? 1.4 + rnd() * 0.9 : 0.55 + rnd() * 0.8;
+      const x = (rnd() * tile.size).toFixed(1), y = (rnd() * tile.size).toFixed(1);
+      const o = (big ? 0.7 + rnd() * 0.3 : 0.28 + rnd() * 0.55).toFixed(2);
+      if (big) dots += `<circle cx="${x}" cy="${y}" r="${(r * 3).toFixed(2)}" fill="#9FB8E8" opacity="0.13"/>`;
+      dots += `<circle cx="${x}" cy="${y}" r="${r.toFixed(2)}" fill="#EAF1FF" opacity="${o}"/>`;
+    }
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${tile.size}' height='${tile.size}'>${dots}</svg>`;
+    document.documentElement.style.setProperty(
+      `--stars${layer}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  });
+}
+
+function wireSkyControl() {
+  const btn = document.querySelector('[data-act="sky"]');
+  const menu = document.getElementById('skyMenu');
+  if (!btn || !menu) return;
+  /* 启动时第一次 applySky 发生在外壳挂载之前，按钮还不存在；
+     挂载后必须再画一次，否则首次加载时按钮是空的。 */
+  applySky(resolveSky());
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (menu.hidden) { syncSkyMenu(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    else close();
+  });
+  menu.addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-pick]');
+    if (pick) {
+      Store.setSky(pick.dataset.pick);
+      applySky(resolveSky(), { sweep: true });
+      close();
+      return;
+    }
+    if (e.target.closest('[data-calm-toggle]')) {
+      Store.setCalm(!Store.storedCalm());
+      applyCalm(Store.storedCalm());
+      syncSkyMenu();
+      return;
+    }
+    if (e.target.closest('[data-sound-toggle]')) {
+      const next = !Store.storedSound();
+      Store.setSound(next);
+      setSound(next);          // 这一次点击就是用户手势，AudioContext 可以在这里创建
+      syncSkyMenu();
+      if (next) play('page');   // 立刻给一声反馈，让人知道它真的开了
+    }
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.skyctl')) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  /* 随时间自动流转：每分钟看一眼，跨过时辰边界才换天色 */
+  setInterval(() => {
+    if (Store.storedSky() && Store.storedSky() !== 'auto') return;
+    const next = resolveSky();
+    if (next !== document.documentElement.dataset.sky) applySky(next, { sweep: true });
+  }, 60000);
 }
 
 /* ---------- 外壳 ---------- */
 function shellHTML() {
   return `
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- 印泥：位移滤镜让盖出来的朱砂边缘微微残破，不再是矢量直角 -->
+      <filter id="seal-ink" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <div class="stars" aria-hidden="true"></div>
+  <div class="sky" aria-hidden="true"><span class="sky__disc"></span></div>
   <div class="grain"></div>
   <header class="rail">
     <a class="brand" href="#/" aria-label="易象 首页">
@@ -103,10 +238,53 @@ function shellHTML() {
       ${NAV.map(n => `<a class="navlink" href="${n.hash}" data-nav="${n.key}">${n.label}</a>`).join('')}
     </nav>
     <div class="rail__tools">
-      <button class="iconbtn" data-act="theme" type="button"></button>
+      <button class="iconbtn cmdk__trigger" data-act="cmdk" type="button" aria-label="检索卦象">
+        ${ICONS.search}<span class="cmdk__key">⌘K</span>
+      </button>
+      <div class="skyctl">
+        <button class="iconbtn skyctl__btn" data-act="sky" type="button"
+          aria-haspopup="true" aria-expanded="false" aria-controls="skyMenu"></button>
+        <div class="skyctl__menu" id="skyMenu" role="menu" hidden>
+          <button class="skyctl__item" type="button" role="menuitemradio" data-pick="auto">
+            <span class="skyctl__dot skyctl__dot--auto"></span>随时间流转
+          </button>
+          <button class="skyctl__item" type="button" role="menuitemradio" data-pick="dawn">
+            <span class="skyctl__dot skyctl__dot--dawn"></span>晨<span class="skyctl__time">卯辰 · 5–9</span>
+          </button>
+          <button class="skyctl__item" type="button" role="menuitemradio" data-pick="noon">
+            <span class="skyctl__dot skyctl__dot--noon"></span>昼<span class="skyctl__time">巳午未申 · 9–17</span>
+          </button>
+          <button class="skyctl__item" type="button" role="menuitemradio" data-pick="dusk">
+            <span class="skyctl__dot skyctl__dot--dusk"></span>暮<span class="skyctl__time">酉戌 · 17–21</span>
+          </button>
+          <button class="skyctl__item" type="button" role="menuitemradio" data-pick="night">
+            <span class="skyctl__dot skyctl__dot--night"></span>夜<span class="skyctl__time">亥子丑寅 · 21–5</span>
+          </button>
+          <div class="skyctl__sep" role="separator"></div>
+          <button class="skyctl__item" type="button" role="menuitemcheckbox" data-calm-toggle>
+            <span class="skyctl__dot" style="background:var(--paper-sunk)"></span>静 · 关闭氛围与动效
+          </button>
+          <button class="skyctl__item" type="button" role="menuitemcheckbox" data-sound-toggle>
+            <span class="skyctl__dot" style="background:var(--paper-sunk)"></span>声 · 铜钱、落印、翻页
+          </button>
+        </div>
+      </div>
     </div>
   </header>
   <main id="stage" tabindex="-1"></main>
+  <div class="cmdk" id="cmdk" hidden>
+    <div class="cmdk__backdrop" data-cmdk-close></div>
+    <div class="cmdk__panel" role="dialog" aria-modal="true" aria-label="检索卦象">
+      <div class="cmdk__input">
+        ${ICONS.search}
+        <input type="text" id="cmdkInput" autocomplete="off" spellcheck="false"
+          placeholder="卦名、拼音、处境、成语，或「水火」这样的上下卦" aria-label="检索卦象">
+        <kbd class="cmdk__esc">Esc</kbd>
+      </div>
+      <ul class="cmdk__list" id="cmdkList" role="listbox" aria-label="检索结果"></ul>
+      <p class="cmdk__hint"><kbd>↑</kbd><kbd>↓</kbd> 选择　<kbd>Enter</kbd> 进入　<kbd>Esc</kbd> 关闭</p>
+    </div>
+  </div>
   <div class="gloss-pop" id="glossPop" role="dialog" aria-live="polite" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   `;
@@ -122,6 +300,11 @@ function parseHash() {
 
 let current = { view: null, arg: null };
 
+/* 六条爻线各自的 view-transition-name。卦与卦之间跳转时，新页按「这一爻来自旧页的哪一爻」
+   领取名字，于是综卦的六条线会上下倒序飞过去，错卦则原地翻面。 */
+const LINE_NAMES = ['yao-0', 'yao-1', 'yao-2', 'yao-3', 'yao-4', 'yao-5'];
+let lineNames = [...LINE_NAMES];
+
 async function route() {
   const { view, arg } = parseHash();
   const stage = document.getElementById('stage');
@@ -135,6 +318,21 @@ async function route() {
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
 
+  const lineLink = location.hash.match(/^#\/gua\/\d+\/([1-6])$/);
+  const fromGua = current.view === 'gua' ? Number(current.arg) : null;
+  const toGua = view === 'gua' && !lineLink ? parseInt(arg, 10) : null;
+
+  /* 综卦：六爻逆序，新页的第 i 爻来自旧页的第 5-i 爻；其余情形按原位对应。 */
+  let nextNames = null;
+  if (fromGua && toGua && fromGua !== toGua) {
+    const from = getHex(fromGua), to = getHex(toGua);
+    if (from && to) {
+      const src = to.bits === zongOf(from.bits) ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5];
+      nextNames = src.map(i => lineNames[i]);
+    }
+  }
+  if (view !== 'gua') nextNames = [...LINE_NAMES];
+
   let html = '';
   let after = () => {};
   try {
@@ -145,7 +343,7 @@ async function route() {
         break;
       case 'gua': {
         const num = parseInt(arg, 10);
-        const r = renderHex({ num, Store });
+        const r = renderHex({ num, Store, lineNames: nextNames || lineNames });
         html = r.html; after = r.after;
         break;
       }
@@ -183,20 +381,47 @@ async function route() {
     after = () => {};
   }
 
-  stage.innerHTML = html;
-  /* 入场动效按页分化：只有星图与卦页有自己的开场，
-     工具页（实验室、研习录、八经卦）直接呈现，不摆姿态。 */
-  markEntrance(stage.firstElementChild, view);
+  const calm = document.documentElement.dataset.calm === '1';
+  const flying = Boolean(nextNames)
+    && view === 'gua'
+    && current.view === 'gua'
+    && document.startViewTransition
+    && !calm
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const commit = () => {
+    stage.innerHTML = html;
+    lineNames = nextNames || lineNames;
+  };
+
+  if (flying) {
+    /* 先把滚动位置归零，否则新旧快照的视口不同，整页会跟着一起滑动。 */
+    if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'auto' });
+    const t = document.startViewTransition(() => {
+      commit();
+      after();
+      wireStage();
+    });
+    /* 页面切到后台时浏览器会中断过渡并抛错，此时视图其实已经画好，直接忽略 */
+    t.finished.catch(() => {});
+  } else {
+    commit();
+    /* 入场动效按页分化：只有星图与卦页有自己的开场，
+       工具页（实验室、研习录、八经卦）直接呈现，不摆姿态。 */
+    markEntrance(stage.firstElementChild, view);
+    after();
+    wireStage();
+  }
 
   // 顶部 tabindex 聚焦管理：仅在视图切换（非首次）时
-  if (current.view && (current.view !== view || current.arg !== arg)) window.scrollTo({ top: 0, behavior: 'auto' });
+  if (!flying && current.view && (current.view !== view || current.arg !== arg)) {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
   if (current.view !== view || current.arg !== arg) {
+    if (current.view) play('page');
     current = { view, arg };
   }
 
-  after();
-  wireStage();
-  const lineLink = location.hash.match(/^#\/gua\/\d+\/([1-6])$/);
   if (lineLink) {
     const card = document.getElementById('li-' + (Number(lineLink[1]) - 1));
     card?.scrollIntoView({ block: 'center' });
@@ -211,6 +436,7 @@ async function route() {
    其余三页不动——工具不该有性格。 */
 function markEntrance(root, view) {
   if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.dataset.calm === '1') return;
   if (view === 'atlas') {
     root.classList.add('enter-atlas');
   } else if (view === 'gua') {
@@ -218,8 +444,8 @@ function markEntrance(root, view) {
     const rows = root.querySelectorAll('.lrow');
     rows.forEach((row, i) => {
       /* 行是从上爻（上六）排到初爻的，所以倒着给延迟：
-         最下面的初爻先画出来。 */
-      row.style.animationDelay = `${(rows.length - 1 - i) * 55}ms`;
+         最下面的初爻先落墨。 */
+      row.style.setProperty('--ink-delay', `${(rows.length - 1 - i) * 90}ms`);
     });
   }
 }
@@ -242,11 +468,14 @@ function wireStage() {
     if (seal) {
       const num = Number(seal.dataset.seal);
       const next = !Store.isCollected(num);
-      if (next) Store.toggleCollected(num); else Store.toggleCollected(num);
+      Store.toggleCollected(num);
+      /* 每次落印角度都不同（±2.4°），免得像盖章机 */
+      seal.style.setProperty('--seal-rot', `${(Math.random() * 4.8 - 2.4).toFixed(2)}deg`);
       seal.classList.toggle('is-pressed', next);
       seal.classList.remove('is-stamp');
       void seal.offsetWidth;
       seal.classList.add('is-stamp');
+      if (next) play('stamp');
       showToast(next ? '已盖印 · 收入研习录' : '已撤印');
       return;
     }
@@ -329,19 +558,10 @@ export function showToast(msg) {
 export async function boot() {
   libraryStatus = prepareLibrary();
   Store.init();
-  applyTheme(resolveTheme());
-
-  document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-act="theme"]');
-    if (!t) return;
-    const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
-    Store.setTheme(next);
-    applyTheme(next);
-  });
-
-  prefersDark.addEventListener('change', () => {
-    if (!Store.storedTheme()) applyTheme(resolveTheme());
-  });
+  installStars();
+  applyCalm(Store.storedCalm());
+  applySky(resolveSky());
+  setSound(Store.storedSound());
 
   await loadCorpus();
 
@@ -356,9 +576,8 @@ export async function boot() {
     document.body.appendChild(mount);
   }
 
-  const themeBtn = document.querySelector('[data-act="theme"]');
-  applyTheme(document.documentElement.dataset.theme);
-
+  wireSkyControl();
+  wireCmdk();
   initGloss();
 
   window.addEventListener('hashchange', route);

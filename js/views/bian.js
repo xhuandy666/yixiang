@@ -14,6 +14,20 @@ const rich = (bits) => getHex(HEX_BY_BITS[bits].num);
 
 const S = { bits: '101010', last: null };
 
+/* 三钱：真 3D 铜钱。正面（字面）计三，背面（纹面）计二。
+   初始停在背面，读作「尚未起卦」。 */
+const coinHTML = (i) => `
+  <div class="coin" data-c="${i}" data-spin="180">
+    <div class="coin__body" style="transform:rotateY(180deg)">
+      <span class="coin__face coin__face--front">
+        ${['易', '象', '通', '宝'].map((c, k) => `<b class="coin__ch coin__ch--${'trbl'[k]}">${c}</b>`).join('')}
+        <i class="coin__hole"></i>
+      </span>
+      <span class="coin__face coin__face--back"><i class="coin__ring"></i><i class="coin__hole"></i></span>
+      <span class="coin__rim"></span>
+    </div>
+  </div>`;
+
 export default function renderBian({ Store }) {
   const html = `
   <div class="sheet sheet--bench">
@@ -43,11 +57,7 @@ export default function renderBian({ Store }) {
             <span class="sec__meta" style="margin-left:auto">自下而上，六掷成卦</span>
           </div>
           <p class="cast__sub">三枚铜钱同掷。本站正面计三、背面计二。合计六为老阴、七为少阳、八为少阴、九为老阳。六掷之后，老阳老阴自动转为变爻。</p>
-          <div class="cast__coins" id="coins">
-            <div class="coin" data-c="0">—</div>
-            <div class="coin" data-c="1">—</div>
-            <div class="coin" data-c="2">—</div>
-          </div>
+          <div class="cast__coins" id="coins">${[0, 1, 2].map(coinHTML).join('')}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn--seal" type="button" data-act="toss">掷 一 次</button>
             <button class="btn" type="button" data-act="castall">六掷成卦</button>
@@ -60,6 +70,18 @@ export default function renderBian({ Store }) {
           <p class="cast__sub">每爻从四十九策开始，三变成爻，十八变成卦。下例固定每次分堆的数目，可逐步手算核对。<a class="source-note" href="https://github.com/kanripo/KR1a0001/blob/8284adbf9e3435d713180e24f05bf75f8b7d1d96/KR1a0001_065.txt#L389" target="_blank" rel="noopener noreferrer">《系辞上》原文 ↗</a></p>
           <div class="yarrow-example" id="yarrowExample">
             <label>练习爻位 <select aria-label="练习爻位"></select></label>
+            <div class="yarrow-viz" aria-hidden="true">
+              <div class="yarrow-viz__row">
+                <div class="yarrow-viz__pile" data-pile="left"></div>
+                <div class="yarrow-viz__pile" data-pile="right"></div>
+                <div class="yarrow-viz__pile yarrow-viz__pile--rest" data-pile="rest"></div>
+              </div>
+              <div class="yarrow-viz__legend">
+                <span><b data-n="left">0</b>左余</span>
+                <span><b data-n="right">0</b>右余</span>
+                <span><b data-n="rest">0</b>归奇</span>
+              </div>
+            </div>
             <output aria-live="polite"></output>
             <div class="lab__actions"><button class="btn" data-step="-1" type="button">上一变</button>
               <button class="btn" data-step="1" type="button">下一变</button></div>
@@ -203,14 +225,30 @@ function wire(Store) {
     if (castLines.length === 6) castLines = [];
     const faces = [0, 1, 2].map(() => Math.random() < 0.5 ? 1 : 0);
     coins.forEach((c, i) => {
-      c.classList.remove('is-flip');
-      void c.offsetWidth;
-      c.classList.add('is-flip');
+      const body = c.querySelector('.coin__body');
+      /* 角度从 data-spin 累加，不引入新的随机数：三钱的随机序列必须只由三次投掷决定，
+         否则「六掷成卦」的可复算性就没了。 */
+      const base = Number(c.dataset.spin) || 0;
+      const want = faces[i] === 1 ? 0 : 180;
+      const delta = ((want - base) % 360 + 360) % 360;
+      const next = base + 1080 + delta;      // 每次至少转三圈
+      c.dataset.spin = String(next);
+      body.style.transform = `rotateY(${next}deg)`;
       c.classList.toggle('is-yang', faces[i] === 1);
+      c.classList.toggle('is-back', faces[i] === 0);
+      c.classList.remove('is-toss');
+      void c.offsetWidth;
+      c.classList.add('is-toss');
+      body.addEventListener('transitionend', () => {
+        /* 落定后把角度折回 0–360，连掷几百次也不会把数值滚到几十万 */
+        const final = next % 360;
+        body.style.transition = 'none';
+        body.style.transform = `rotateY(${final}deg)`;
+        c.dataset.spin = String(final);
+        void body.offsetWidth;
+        body.style.transition = '';
+      }, { once: true });
     });
-    setTimeout(() => {
-      coins.forEach((c, i) => { c.textContent = faces[i] === 1 ? '阳' : '背'; });
-    }, 260);
 
     const sum = faces.reduce((a, b) => a + b, 0);
     // 三正=老阳(动)，三背=老阴(动)，两正=少阴，一正=少阳

@@ -191,29 +191,83 @@
 }
 .cast__coins {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 14px;
+  perspective: 520px;
 }
-.coin {
-  width: 54px;
-  height: 54px;
+/* ---------- 三钱 · 真 3D ----------
+   钱体绕 Y 轴翻转，正反两面各自朝外；侧边另加一层圆环，
+   转到侧面时那层会从两面之间露出来，读作铜钱的厚度。
+   回弹缓动让落定那一下有重量。 */
+.coin { width: 58px; height: 58px; }
+.coin__body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 900ms cubic-bezier(0.32, 1.32, 0.52, 1);
+}
+.coin__face {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  border: 1px solid var(--rule-strong);
+  backface-visibility: hidden;
   display: grid;
   place-items: center;
-  font-family: var(--serif);
-  font-size: 17px;
-  color: var(--ink-2);
-  transition: transform 320ms var(--ease-settle), border-color 240ms var(--ease), color 240ms var(--ease), background-color 240ms var(--ease);
+  border: 1.5px solid var(--rule-strong);
   background: var(--paper-raise);
+  color: var(--ink-3);
 }
-.coin.is-yang { border-color: var(--cin); color: var(--cin); background: var(--cin-soft); }
-.coin.is-flip { animation: coinflip 520ms var(--ease-settle); }
-@keyframes coinflip {
-  0%   { transform: rotateY(0) scale(1); }
-  50%  { transform: rotateY(540deg) scale(1.14); }
-  100% { transform: rotateY(1080deg) scale(1); }
+.coin__face--front { transform: translateZ(2.5px); }
+.coin__face--back { transform: rotateY(180deg) translateZ(2.5px); }
+.coin__rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-3);
+  background: color-mix(in srgb, var(--ink-3) 26%, var(--paper-raise));
+  transform: translateZ(-1.5px);
+}
+.coin__hole {
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid currentColor;
+  border-radius: 1px;
+  background: var(--paper);
+}
+.coin__ch {
+  position: absolute;
+  font-family: var(--serif);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1;
+}
+.coin__ch--t { top: 6px; left: 50%; transform: translateX(-50%); }
+.coin__ch--b { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.coin__ch--l { left: 7px; top: 50%; transform: translateY(-50%); }
+.coin__ch--r { right: 7px; top: 50%; transform: translateY(-50%); }
+.coin__ring {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  opacity: 0.5;
+}
+.coin.is-yang .coin__face--front {
+  border-color: var(--cin);
+  color: var(--cin);
+  background: var(--cin-soft);
+}
+.coin.is-back .coin__face--back { border-color: var(--ink-2); color: var(--ink-2); }
+/* 抛起再落下，与翻转同时进行 */
+.coin.is-toss { animation: cointoss 900ms var(--ease-settle); }
+@keyframes cointoss {
+  0%   { transform: translateY(0) scale(1); }
+  28%  { transform: translateY(-24px) scale(1.1); }
+  68%  { transform: translateY(5px) scale(0.96); }
+  84%  { transform: translateY(-3px) scale(1.02); }
+  100% { transform: translateY(0) scale(1); }
 }
 .cast__log {
   font-family: var(--mono);
@@ -254,6 +308,51 @@
 
 @media (max-width: 900px) {
   .lab { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 大衍 · 蓍草 ----------
+   每根 3px 宽的竖条即一策。左余、右余留在桌上，归奇的移到右侧并染朱。 */
+.yarrow-viz { margin: 14px 0 4px; }
+.yarrow-viz__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  min-height: 56px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.yarrow-viz__pile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 132px;
+  align-content: flex-end;
+}
+.yarrow-viz__pile--rest { margin-left: auto; justify-content: flex-end; }
+.yarrow-viz__pile i {
+  width: 3px;
+  height: 30px;
+  border-radius: 1px;
+  background: var(--ink-soft);
+}
+.yarrow-viz__pile--rest i { background: var(--cin); opacity: 0.85; }
+.yarrow-viz__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 8px;
+  font: 11.5px var(--sans);
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+.yarrow-viz__legend b {
+  font-family: var(--mono);
+  font-weight: 400;
+  color: var(--ink);
+  margin-right: 4px;
 }
 
 .yarrow-example { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }

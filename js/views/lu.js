@@ -1,5 +1,6 @@
 import { gongLabel, hexSvg, pad2 } from '../engine.js';
 import { getHex } from '../corpus.js';
+import { wheelSVG } from '../wheel.js';
 import { showToast } from '../app.js';
 
 /* ==========================================================================
@@ -21,16 +22,22 @@ export default function renderLu({ Store }) {
   const collected = Store.get().collected;
   const excerpts = selectedLines(Store);
 
-  let heat = '';
-  for (let i = 1; i <= 64; i++) {
-    const h = getHex(i);
-    /* 档案可能被外部编辑或来自更早的版本，遇到未知的 level 值按「未开启」处理，
-       不能让一个坏字段把整页打死。 */
-    const l = Store.levelOf(i);
-    const known = Store.LEVELS.some(x => x.key === l) ? l : 'none';
-    const label = Store.LEVELS.find(x => x.key === known).label;
-    heat += `<a class="heatcell" href="#/gua/${i}" data-l="${known}" title="第${i}卦 ${h ? h.full : ''} · ${label}">${i}</a>`;
-  }
+  /* 档案可能被外部编辑或来自更早的版本，遇到未知的 level 值按「未开启」处理，
+     不能让一个坏字段把整页打死。 */
+  const levelOf = (n) => {
+    const l = Store.levelOf(n);
+    return Store.LEVELS.some(x => x.key === l) ? l : 'none';
+  };
+  const labelOf = (key) => Store.LEVELS.find(x => x.key === key).label;
+
+  /* 你的星图：与万象星图同一套先天圆图，把「掌握度」映射成星光。
+     数据一个字节没变，只换表达——进度第一次变成一片可以仰望的星空。 */
+  const starmap = wheelSVG({
+    levelOf,
+    interactive: true,
+    tooltip: (h, lv) => `第${h.num}卦 ${h.full} · ${labelOf(lv)}`,
+    ariaLabel: '你的星图：已研习的卦在先天圆图上点亮，点击星点可进入该卦',
+  });
 
   const noteList = notes.length ? notes.map(n => {
     const h = getHex(n);
@@ -81,15 +88,16 @@ export default function renderLu({ Store }) {
 
     <section class="heat">
       <div class="heat__head">
-        <h2 class="heat__title">六十四卦掌握度</h2>
+        <h2 class="heat__title">你的星图</h2>
         <div class="heat__legend">
-          <span><i style="background:var(--rule-strong)"></i>未开启</span>
-          <span><i style="background:color-mix(in srgb,var(--cin) 14%,transparent)"></i>初识</span>
-          <span><i style="background:color-mix(in srgb,var(--cin) 34%,transparent)"></i>精读</span>
-          <span><i style="background:var(--cin)"></i>贯通</span>
+          <span><i class="starmap__key starmap__key--none"></i>未开启</span>
+          <span><i class="starmap__key starmap__key--seen"></i>初识</span>
+          <span><i class="starmap__key starmap__key--reading"></i>精读</span>
+          <span><i class="starmap__key starmap__key--mastered"></i>贯通</span>
         </div>
       </div>
-      <div class="heatgrid">${heat}</div>
+      <div class="starmap" id="starmap">${starmap}</div>
+      <p class="heat__note">已开启的卦在圆图上点亮，贯通者带光晕。点任意星点进入该卦。</p>
     </section>
 
     <div class="lu-cols">
@@ -174,6 +182,20 @@ function countUp() {
 
 function wireLu(Store) {
   countUp();
+
+  /* 你的星图：星点即链接 */
+  const starmap = document.getElementById('starmap');
+  const goto = (e) => {
+    const node = e.target.closest('.node');
+    if (node) location.hash = `#/gua/${node.dataset.num}`;
+  };
+  starmap?.addEventListener('click', goto);
+  starmap?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (!e.target.closest('.node')) return;
+    e.preventDefault();
+    goto(e);
+  });
 
   /* 闪卡 */
   const flash = document.getElementById('flash');

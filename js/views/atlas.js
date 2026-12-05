@@ -4,9 +4,108 @@
    ============================================================================= */
 
 import { allHex, getHex, searchHex, groupByGong } from '../corpus.js';
-import { TRIGRAMS, hexDom, trigramSvg, xianCoords, XIAN_ORDER, pad2, gongLabel } from '../engine.js';
+import { TRIGRAMS, hexDom, hexSvg, trigramSvg, XIAN_ORDER, pad2, gongLabel,
+  HEX_BY_BITS, changeLine } from '../engine.js';
+import { wheelSVG, tinyHex, pointAt } from '../wheel.js';
 
 const STATE = { view: 'matrix', q: '', sel: 63 };
+
+/* 十二消息卦（十二辟卦）：阳息于复、阴息于姤，一卦对应一个地支月建。
+   子月在正下，逆时针一周：复（子）→ 乾（巳）→ 姤（午）→ 坤（亥）。 */
+const XIAOXI = [
+  { zhi: '子', month: '十一月', num: 24, note: '一阳生' },
+  { zhi: '丑', month: '十二月', num: 19, note: '二阳' },
+  { zhi: '寅', month: '正月', num: 11, note: '三阳' },
+  { zhi: '卯', month: '二月', num: 34, note: '四阳' },
+  { zhi: '辰', month: '三月', num: 43, note: '五阳' },
+  { zhi: '巳', month: '四月', num: 1, note: '六阳' },
+  { zhi: '午', month: '五月', num: 44, note: '一阴生' },
+  { zhi: '未', month: '六月', num: 33, note: '二阴' },
+  { zhi: '申', month: '七月', num: 12, note: '三阴' },
+  { zhi: '酉', month: '八月', num: 20, note: '四阴' },
+  { zhi: '戌', month: '九月', num: 23, note: '五阴' },
+  { zhi: '亥', month: '十月', num: 2, note: '六阴' },
+];
+
+/* 今日之象：以年支、月、日起卦，时辰取子时，故一整天不变。
+   先天八卦数：乾一 兑二 离三 震四 巽五 坎六 艮七 坤八。
+   这是梅花易数一路的日期起卦法，站内只作「今日之象」展示，不作占断。 */
+function dailyHTML(Store) {
+  if (Store.storedDailyOff()) return '';
+  const now = new Date();
+  const yearZhi = (((now.getFullYear() - 4) % 12) + 12) % 12 + 1;
+  const n = yearZhi + (now.getMonth() + 1) + now.getDate();
+  const upper = TRIGRAMS.find(t => t.xian === (n % 8 || 8));
+  const lower = TRIGRAMS.find(t => t.xian === ((n + 1) % 8 || 8));
+  const moving = (n + 1) % 6 || 6;
+  const bits = lower.bits + upper.bits;
+  const h = getHex(HEX_BY_BITS[bits].num);
+  const target = getHex(HEX_BY_BITS[changeLine(bits, moving - 1)].num);
+  const line = h.lines[moving - 1];
+  return `
+  <section class="daily" id="daily">
+    <div class="daily__head">
+      <span class="daily__k">今日之象</span>
+      <span class="daily__date">${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日</span>
+      <button class="daily__close" type="button" data-act="daily-close" aria-label="收起今日之象">×</button>
+    </div>
+    <div class="daily__body">
+      <a class="daily__hex" href="#/gua/${h.num}" aria-label="${h.full}">${hexSvg(bits, { width: 40, lineH: 4, gap: 5 })}</a>
+      <div class="daily__text">
+        <a class="daily__name" href="#/gua/${h.num}">${h.full}</a>
+        <span class="daily__meta">第 ${h.num} 卦 · ${line.title}动 · 之卦 <a href="#/gua/${target.num}">${target.name}</a></span>
+        <p class="daily__line">${line.text}</p>
+      </div>
+    </div>
+    <p class="daily__note">按年支、月、日以子时起卦。这是古人对处境的描述，不是对未来的预言。</p>
+  </section>`;
+}
+
+/* 十二消息卦环 */
+function xiaoxiHTML() {
+  const size = 680, cx = size / 2, cy = size / 2, R = size * 0.34;
+  const now = new Date();
+  /* 月建随节气换月，约在每月 5–8 日之间；这里以 6 日为界，是近似。 */
+  const m = (now.getDate() < 6 ? now.getMonth() - 1 + 12 : now.getMonth()) % 12;
+  const current = (m + 1) % 12;
+
+  let els = '';
+  XIAOXI.forEach((x, i) => {
+    const a = Math.PI / 2 - i * Math.PI / 6;
+    const p = pointAt(a, R, cx, cy);
+    const pin = pointAt(a, R * 1.27, cx, cy);
+    const pout = pointAt(a, R * 0.72, cx, cy);
+    const h = getHex(x.num);
+    els += `
+      <g class="xx${i === current ? ' is-now' : ''}" data-num="${x.num}"
+         transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"
+         role="link" tabindex="0" aria-label="${x.month} · ${h.full} · ${x.note}">
+        <circle class="xx__hit" r="26"/>
+        ${tinyHex(h.bits, 24)}
+      </g>
+      <text class="xx__zhi" x="${pout.x.toFixed(1)}" y="${pout.y.toFixed(1)}">${x.zhi}</text>
+      <text class="xx__name" x="${pin.x.toFixed(1)}" y="${pin.y.toFixed(1)}">${h.name}</text>`;
+  });
+
+  const cur = XIAOXI[current];
+  const ch = getHex(cur.num);
+  return `
+    <div class="xx-wrap">
+      <div class="xx-fig">
+        <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="十二消息卦：复临泰大壮夬乾姤遁否观剥坤，对应十二月建">
+          <circle class="xx__ring" cx="${cx}" cy="${cy}" r="${R}"/>
+          <circle class="xx__ring xx__ring--in" cx="${cx}" cy="${cy}" r="${R * 0.56}"/>
+          ${els}
+        </svg>
+        <div class="xx__center">
+          <span class="xx__now">${cur.month} · ${cur.zhi}</span>
+          <a class="xx__full" href="#/gua/${cur.num}">${ch.full}</a>
+          <span class="xx__note">${cur.note}</span>
+        </div>
+      </div>
+      <p class="xx__hint">十二消息卦以阴阳消长论一岁：自复卦一阳生，至乾卦六阳而极；自姤卦一阴生，至坤卦六阴而极。逐卦对应一个地支月建，是卦气说的骨架。中心所标为当前月建，按节气约略推算。</p>
+    </div>`;
+}
 
 export default function renderAtlas({ Store }) {
   const levels = Store.counts();
@@ -14,6 +113,7 @@ export default function renderAtlas({ Store }) {
 
   return `
   <div class="sheet sheet--bleed">
+    ${dailyHTML(Store)}
     <header class="atlas-head">
       <div>
         <span class="atlas-head__latin">The Sixty-Four · 六十四卦</span>
@@ -37,6 +137,9 @@ export default function renderAtlas({ Store }) {
         <button class="switch__item" role="tab" aria-selected="false" data-view="palace">
           <span class="switch__num">C</span>京房八宫
         </button>
+        <button class="switch__item" role="tab" aria-selected="false" data-view="xiaoxi">
+          <span class="switch__num">D</span>十二消息
+        </button>
       </div>
       <div class="atlas-tools">
         <div class="searchbox">
@@ -52,6 +155,7 @@ export default function renderAtlas({ Store }) {
       <div><b>读法</b>矩阵纵轴为下卦（内），横轴为上卦（外）。左上起为乾上乾下之乾，依次右行为上卦变，下行为下卦变。</div>
       <div><b>圆图</b>依邵雍先天次序排布，乾南坤北、离东坎西。图中细线连接互为「错卦」的两卦，六爻全反。</div>
       <div><b>八宫</b>依京房纳甲，每宫八卦依世次排列，标注世爻与应爻，用于理解一卦在整宫中的位置。</div>
+      <div><b>消息</b>十二辟卦以阴阳消长论一岁，逐卦对应一个地支月建，是卦气说的骨架。</div>
     </div>
   </div>`;
 }
@@ -62,6 +166,7 @@ export function atlasAfter() { /* 由 wireAtlas 接管 */ }
 function bodyHTML() {
   if (STATE.view === 'matrix') return matrixHTML();
   if (STATE.view === 'wheel') return wheelHTML();
+  if (STATE.view === 'xiaoxi') return xiaoxiHTML();
   return palaceHTML();
 }
 
@@ -112,104 +217,19 @@ function levelOf(n) {
 }
 function levelVal(l) { return { none: 0, seen: 1, reading: 2, mastered: 3 }[l] || 0; }
 
-/* 先天两仪分列半圆。下卦定扇区，每一对互补编码占相隔 32 格的位置。 */
-const WHEEL_SIZE = 680;
-function kOf(h) {
-  const { row, col } = xianCoords(h);
-  return row * 8 + col;
-}
-function angleOfK(k) {
-  const slot = k < 32 ? k : 95 - k;
-  return -Math.PI / 2 - slot * Math.PI / 32;
-}
-function pointAt(a, r, cx, cy) { return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; }
-
-function tinyHex(bits, cx, cy, angleDeg, w = 16) {
-  const lh = 1.75, gap = 1.2, total = 6 * lh + 5 * gap;
-  let g = `<g transform="translate(${cx.toFixed(2)} ${cy.toFixed(2)})">`;
-  g += `<g transform="translate(${-w / 2} ${-total / 2})">`;
-  for (let i = 5; i >= 0; i--) {
-    const y = (5 - i) * (lh + gap);
-    if (bits[i] === '1') {
-      g += `<rect x="0" y="${y.toFixed(2)}" width="${w}" height="${lh}"/>`;
-    } else {
-      g += `<rect x="0" y="${y.toFixed(2)}" width="${w * 0.42}" height="${lh}"/>`;
-      g += `<rect x="${w * 0.58}" y="${y.toFixed(2)}" width="${w * 0.42}" height="${lh}"/>`;
-    }
-  }
-  return g + '</g></g>';
-}
-
 function wheelHTML() {
-  const size = WHEEL_SIZE, cx = size / 2, cy = size / 2;
-  const R = size * 0.365;
-
-  /* 八扇区界线 */
-  let spokes = '';
-  for (let i = 0; i < 8; i++) {
-    const a = -Math.PI / 2 - (i * 8 - 0.5) * Math.PI / 32;
-    const p1 = pointAt(a, R * 0.62, cx, cy);
-    const p2 = pointAt(a, R * 1.14, cx, cy);
-    spokes += `<line class="wheel__spoke" x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"/>`;
-  }
-
-  /* 64 卦微图 */
-  let nodeEls = '';
-  for (const h of allHex()) {
-    const k = kOf(h);
-    const a = angleOfK(k);
-    const p = pointAt(a, R, cx, cy);
-    const lv = levelOf(h.num);
-    const isSel = h.num === STATE.sel;
-    nodeEls += `
-      <g class="node${isSel ? ' is-active' : ''}${lv !== 'none' ? ' is-taught' : ''}"
-         data-num="${h.num}" transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})"
-         role="link" tabindex="0" aria-label="第${h.num}卦 ${h.full}">
-        <circle class="node__hit" r="9"/>
-        ${tinyHex(h.bits, 0, 0, 0)}
-      </g>`;
-  }
-
-  /* 八卦扇区标签 */
-  let ringLabels = '';
-  for (let i = 0; i < 8; i++) {
-    const t = TRIGRAMS.find(x => x.name === XIAN_ORDER[i]);
-    const a = angleOfK(i * 8 + 3.5);
-    const p = pointAt(a, R * 1.2, cx, cy);
-    ringLabels += `<text class="wheel__trigram" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}">${t.name}</text>`;
-  }
-
-  /* 四正方位：古图以南为上 */
-  let cardinals = '';
-  [['南', -90], ['东', 180], ['北', 90], ['西', 0]].forEach(([t, deg]) => {
-    const a = deg * Math.PI / 180;
-    const p = pointAt(a, R * 1.36, cx, cy);
-    cardinals += `<text class="wheel__cardinal" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}">${t}</text>`;
-  });
-
   /* 只画选中卦与其错卦之间的那一条直径 */
   const sel = getHex(STATE.sel);
-  let chord = '';
-  if (sel) {
-    const pA = pointAt(angleOfK(kOf(sel)), R, cx, cy);
-    const pB = pointAt(angleOfK(kOf(getHex(sel.topology.cuo))), R, cx, cy);
-    chord = `<line class="wheel__chord is-live" x1="${pA.x.toFixed(1)}" y1="${pA.y.toFixed(1)}" x2="${pB.x.toFixed(1)}" y2="${pB.y.toFixed(1)}"/>`;
-  }
+  const svg = wheelSVG({
+    levelOf,
+    sel: STATE.sel,
+    chord: sel ? { from: STATE.sel, to: sel.topology.cuo } : null,
+    interactive: true,
+  });
 
   return `
     <div class="wheel-wrap">
-      <div class="wheel">
-        <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="先天六十四卦圆图，乾南坤北，错卦相对">
-          <circle class="wheel__ring" cx="${cx}" cy="${cy}" r="${R}"/>
-          <circle class="wheel__ring wheel__ring--faint" cx="${cx}" cy="${cy}" r="${R * 1.19}"/>
-          <circle class="wheel__ring wheel__ring--faint" cx="${cx}" cy="${cy}" r="${R * 0.62}"/>
-          ${spokes}
-          ${chord}
-          ${ringLabels}
-          ${cardinals}
-          ${nodeEls}
-        </svg>
-      </div>
+      <div class="wheel">${svg}</div>
       ${wheelSide(sel)}
     </div>`;
 }
@@ -282,6 +302,8 @@ export function wireAtlas({ Store }) {
   if (!body) return;
 
   const draw = (animate = true) => {
+    /* 圆图独占首屏：四角安放题签、统计、检索与罗盘（样式见 atlas.css 的 is-wheel 段） */
+    body.closest('.sheet')?.classList.toggle('is-wheel', STATE.view === 'wheel');
     body.innerHTML = bodyHTML();
     if (animate) {
       body.classList.remove('view-enter');
@@ -301,6 +323,16 @@ export function wireAtlas({ Store }) {
           chord.setAttribute(`x${index + 1}`, e);
           chord.setAttribute(`y${index + 1}`, f);
         });
+        /* 错卦对端同步亮起 */
+        body.querySelectorAll('.node.is-paired').forEach(n => n.classList.remove('is-paired'));
+        partner?.classList.add('is-paired');
+        /* 重启光迹：从悬停的这一端扫向对端。SVG 元素没有 offsetWidth，
+           用 getBoundingClientRect 强制一次样式重算，动画才会重新开始。 */
+        if (chord) {
+          chord.classList.remove('is-live');
+          void chord.getBoundingClientRect();
+          chord.classList.add('is-live');
+        }
         /* 浮层随选中而换内容，位置不动，读的人不会跟丢 */
         const card = body.querySelector('.wheel-card');
         const wasHidden = card?.hidden;
@@ -317,9 +349,37 @@ export function wireAtlas({ Store }) {
       node.addEventListener('focus', select);
       node.addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
     });
+    body.querySelectorAll('.xx').forEach(el => {
+      const enter = () => { location.hash = `#/gua/${el.dataset.num}`; };
+      el.addEventListener('click', enter);
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
+    });
     body.querySelectorAll('[data-num]').forEach(el => {
       el.style.viewTransitionName = `hex-${el.dataset.num}`;
     });
+
+    /* 指针视差：圆图随指针微微偏移，像隔着一层玻璃在观星。
+       用 translate 而非 transform，避免与入场动画 wheelturn 抢同一个属性。 */
+    const wrap = body.querySelector('.wheel-wrap');
+    const wheelEl = body.querySelector('.wheel');
+    if (wrap && wheelEl) {
+      let raf = 0;
+      wrap.addEventListener('pointermove', (e) => {
+        const r = wrap.getBoundingClientRect();
+        const px = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        const py = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          wheelEl.style.setProperty('--px', px.toFixed(3));
+          wheelEl.style.setProperty('--py', py.toFixed(3));
+        });
+      });
+      wrap.addEventListener('pointerleave', () => {
+        cancelAnimationFrame(raf);
+        wheelEl.style.setProperty('--px', '0');
+        wheelEl.style.setProperty('--py', '0');
+      });
+    }
   };
   input.value = STATE.q;
   sw.querySelectorAll('[data-view]').forEach(button => {
@@ -359,6 +419,13 @@ export function wireAtlas({ Store }) {
   });
 
   /* 浮层收起与重新展开。收起后圆图右下留一个极小的提示，不遮挡星图。 */
+  /* 今日之象：收起后写入档案，不再出现 */
+  body.closest('.sheet')?.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-act="daily-close"]')) return;
+    Store.setDailyOff(true);
+    document.getElementById('daily')?.remove();
+  });
+
   body.addEventListener('click', (e) => {
     if (e.target.closest('[data-act="close-card"]')) {
       const card = body.querySelector('.wheel-card');

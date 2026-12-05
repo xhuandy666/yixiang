@@ -26,12 +26,53 @@ export function wireYarrow(host) {
   const select = host.querySelector('select');
   select.innerHTML = positions.map((pos, i) => `<option value="${i}">${pos}爻</option>`).join('');
   const output = host.querySelector('output');
+
+  /* 蓍草：四十九根一次建好，之后每一变只改它们的归属，位置变化交给 FLIP 过渡。
+     归奇的策移到右侧就不再回桌，下一爻开始时才重新归拢——这正是「归奇」的物理含义。 */
+  const viz = host.querySelector('.yarrow-viz');
+  const piles = viz ? {
+    left: viz.querySelector('[data-pile=left]'),
+    right: viz.querySelector('[data-pile=right]'),
+    rest: viz.querySelector('[data-pile=rest]'),
+  } : null;
+  const stalks = piles
+    ? Array.from({ length: 49 }, () => document.createElement('i'))
+    : [];
+  if (piles) piles.right.append(...stalks);
+
+  const still = () => document.documentElement.dataset.calm === '1'
+    || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function layout(leftRemain, after) {
+    if (!piles) return;
+    const first = new Map(stalks.map(s => [s, s.getBoundingClientRect()]));
+    stalks.forEach((s, i) => {
+      const target = i < leftRemain ? piles.left : (i < after ? piles.right : piles.rest);
+      target.appendChild(s);
+    });
+    viz.querySelector('[data-n=left]').textContent = leftRemain;
+    viz.querySelector('[data-n=right]').textContent = after - leftRemain;
+    viz.querySelector('[data-n=rest]').textContent = 49 - after;
+    if (still()) return;
+    stalks.forEach(s => {
+      const a = first.get(s), b = s.getBoundingClientRect();
+      if (!a || !b.width) return;
+      const dx = a.x - b.x, dy = a.y - b.y;
+      if (!dx && !dy) return;
+      s.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: 480, easing: 'cubic-bezier(0.16, 0.84, 0.28, 1)' },
+      );
+    });
+  }
+
   function draw() {
     const line = Math.floor(step / 3);
     const change = step % 3;
     const { changes, value } = example[line];
     const c = changes[change];
     select.value = String(line);
+    layout(c.left - c.leftRest, c.after);
     output.innerHTML = `<b>${positions[line]}爻 · 第${change + 1}变</b>
       <ol><li>分二　${c.before} 策分为左 ${c.left}、右 ${c.right}。</li>
       <li>挂一　从右取 1，右堆剩 ${c.right - 1}。</li>

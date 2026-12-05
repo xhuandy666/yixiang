@@ -16,11 +16,36 @@ const S = {
   mode: 'full',      // 'full' 逐句精讲 | 'text' 纯粹古籍
   showPersp: true,
   num: null,
+  scrollLine: null,   // 右栏滚动到哪一爻，左栏就亮哪一爻
+  lineNames: ['yao-0', 'yao-1', 'yao-2', 'yao-3', 'yao-4', 'yao-5'], // 供卦变飞行的 view-transition-name
 };
+
+/* 爻线形变。阳→阴：自中线裂开；阴→阳：两段先合拢，动画结束后并为一段。
+   两种情形都保留 view-transition-name，卦变飞行时名字不会被冲掉。 */
+function morphBar(bar, i, fromYang) {
+  const toYang = S.bits[i] === '1';
+  clearTimeout(bar._morph);
+  if (fromYang === toYang) {
+    bar.className = `lbar lbar--${toYang ? 'yang' : 'yin'}`;
+    bar.innerHTML = toYang ? '<i class="lbar__seg"></i>' : '<i class="lbar__seg"></i><i class="lbar__seg"></i>';
+    return;
+  }
+  if (toYang) {
+    bar.className = 'lbar lbar--yin is-merging';
+    bar._morph = setTimeout(() => {
+      if (S.bits[i] !== '1') return;
+      bar.className = 'lbar lbar--yang';
+      bar.innerHTML = '<i class="lbar__seg"></i>';
+    }, 520);
+  } else {
+    bar.className = 'lbar lbar--yin is-splitting';
+    bar.innerHTML = '<i class="lbar__seg"></i><i class="lbar__seg"></i>';
+  }
+}
 
 const ORDER = ['象', '辞', '爻', '变', '记'];
 
-export default function renderHex({ num, Store }) {
+export default function renderHex({ num, Store, lineNames }) {
   const h = getHex(num);
   if (!h) {
     return { html: `<div class="sheet" style="padding:80px 0"><h1 class="masthead__title">未找到此卦</h1><p class="masthead__sub">请从星图重新选择。</p><p style="margin-top:22px"><a class="btn" href="#/">返回万象星图</a></p></div>`, after: () => {} };
@@ -29,7 +54,9 @@ export default function renderHex({ num, Store }) {
   S.changed = [];
   S.hover = null;
   S.focus = null;
+  S.scrollLine = null;
   S.num = num;
+  if (Array.isArray(lineNames) && lineNames.length === 6) S.lineNames = lineNames;
   Store.touch(num);
   const lv = Store.levelOf(num);
   const collected = Store.isCollected(num);
@@ -50,12 +77,20 @@ export default function renderHex({ num, Store }) {
       <button class="btn gua-strip__btn" type="button" data-act="expand" aria-expanded="true">收起六爻</button>
     </div>
 
+    <aside class="banxin" aria-hidden="true">
+      <span>易象</span>
+      <span>${num <= 30 ? '卷上' : '卷下'}</span>
+      <span class="banxin__name">${h.full}</span>
+      <span>${pad2(num)}</span>
+    </aside>
+
     <div class="gua-grid">
       <aside class="gua-stage" aria-label="六爻交互画布">
         ${stageHTML(h, Store, lv)}
       </aside>
 
       <div class="reader">
+        <button class="vback" type="button">返回精讲</button>
         ${readnavHTML(Store)}
         <header class="gua-title">
           <div class="gua-title__num">
@@ -115,7 +150,7 @@ function lineRowsHTML(h, Store) {
           <b>${lineTitle(h.bits, i)}</b>
           <span class="lrow__mark${isShi(h, i) || isYingPos(h, i) ? ' is-on' : ''}">${isShi(h, i) ? '世' : (isYingPos(h, i) ? '应' : '')}</span>
         </span>
-        <span class="lbar lbar--${yang ? 'yang' : 'yin'}" data-bar="${i}">
+        <span class="lbar lbar--${yang ? 'yang' : 'yin'}" data-bar="${i}" style="view-transition-name:${S.lineNames[i]}">
           ${yang ? '<i class="lbar__seg"></i>' : '<i class="lbar__seg"></i><i class="lbar__seg"></i>'}
         </span>
         <span class="lrow__act">
@@ -454,15 +489,19 @@ function wire(h, Store) {
     linkLayer = svg;
   }
 
-  function setHover(i) {
-    S.hover = i;
-    const active = i ?? S.focus;
+  /* 优先级：指针悬停 > 点选聚焦 > 滚动位置。三者都没有才熄灭。 */
+  function applyActive() {
+    const active = S.hover ?? S.focus ?? S.scrollLine ?? null;
     lines.querySelectorAll('.lrow').forEach(r => {
       r.classList.toggle('is-hot', Number(r.dataset.i) === active);
     });
     const row = active === null ? null : lines.querySelector(`[data-i="${active}"]`);
     document.getElementById('lineFacts').textContent = row ? `${lineTitle(S.bits, active)} · ${row.title}` : '选择一爻查看';
     drawLinks(active);
+  }
+  function setHover(i) {
+    S.hover = i;
+    applyActive();
   }
   document.getElementById('perspective').addEventListener('click', e => {
     S.showPersp = !S.showPersp;
@@ -530,9 +569,7 @@ function wire(h, Store) {
     const row = lines.querySelector(`.lrow[data-i="${i}"]`);
     const bar = row.querySelector('.lbar');
     const nowYang = S.bits[i] === '1';
-    bar.className = `lbar lbar--${nowYang ? 'yang' : 'yin'}`;
-    if (wasYang) bar.classList.add('is-splitting'); else bar.classList.add('is-merging');
-    bar.innerHTML = nowYang ? '<i class="lbar__seg"></i>' : '<i class="lbar__seg"></i><i class="lbar__seg"></i>';
+    morphBar(bar, i, wasYang);
     // 涟漪
     const ripple = document.createElement('span');
     ripple.className = 'ripple';
@@ -576,6 +613,9 @@ function wire(h, Store) {
     S.bits = h.bits;
     S.changed = [];
     lines.innerHTML = lineRowsHTML(h, Store);
+    lines.classList.remove('is-redraw');
+    void lines.offsetWidth;
+    lines.classList.add('is-redraw');
     stateEl.textContent = '本卦';
     bianSlot.innerHTML = '';
     tools.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('is-on', b.dataset.mode === 'ben'));
@@ -590,18 +630,15 @@ function wire(h, Store) {
     viewMode = mode;
     const nh = mode === 'ben' ? h : getHex(h.topology[mode]);
     const bits = nh.bits;
+    const prevBits = S.bits;
     S.bits = bits;
     S.changed = [];
     tools.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('is-on', b.dataset.mode === mode));
 
     lines.querySelectorAll('.lrow').forEach(r => {
       const i = Number(r.dataset.i);
-      const yang = bits[i] === '1';
-      const bar = r.querySelector('.lbar');
-      bar.className = `lbar lbar--${yang ? 'yang' : 'yin'}`;
-      bar.innerHTML = yang ? '<i class="lbar__seg"></i>' : '<i class="lbar__seg"></i><i class="lbar__seg"></i>';
-      r.querySelector('[data-toggle]').textContent = yang ? '〇' : '×';
-      bar.classList.add(mode === 'zong' ? 'is-splitting' : 'is-merging');
+      morphBar(r.querySelector('.lbar'), i, prevBits[i] === '1');
+      r.querySelector('[data-toggle]').textContent = bits[i] === '1' ? '〇' : '×';
     });
 
     syncStructure(nh);
@@ -727,6 +764,7 @@ function wire(h, Store) {
 
   /* --- 阅读模式 --- */
   const rm = document.getElementById('readmode');
+  const reader = document.querySelector('.reader');
   rm?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-read]');
     if (!b) return;
@@ -738,6 +776,12 @@ function wire(h, Store) {
     document.querySelectorAll('.li__apply').forEach(el => {
       el.style.display = S.mode === 'text' ? 'none' : '';
     });
+    /* 古籍 = 竖排、从右至左，只留经传原文 */
+    reader?.classList.toggle('is-vertical', S.mode === 'text');
+  });
+  /* 竖排时 readnav 被隐去，留一个固定按钮回到精讲 */
+  document.querySelector('.vback')?.addEventListener('click', () => {
+    rm?.querySelector('[data-read="full"]')?.click();
   });
 
   /* --- 卦变跳转 --- */
@@ -802,10 +846,41 @@ function wire(h, Store) {
     }, 0);
   });
 
-  const resize = () => drawLinks(S.hover ?? S.focus);
+  /* --- 滚动联动：玩辞观象 ---
+     右栏读到哪一爻，左栏对应爻线自动点亮并浮出应爻连线，不必再回头去悬停。
+     判定线取视口 40% 处：落在哪张爻卡里就选哪张（标准 scroll-spy），
+     都不落在时退而求其次取最近的一张。
+     用 rAF 节流的 scroll 监听而不是 IntersectionObserver：
+     站点开了 scroll-behavior: smooth，IO 只在交叉状态变化时回调，
+     平滑滚动结束后不再触发，选中的会停在滚动中途的位置。 */
+  const cards = [...document.querySelectorAll('.li[data-li]')];
+  let scrollRaf = 0;
+  function pickLine() {
+    const zone = window.innerHeight * 0.4;
+    let best = null, bestD = Infinity;
+    for (const el of cards) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) continue;
+      const d = r.top <= zone && zone <= r.bottom
+        ? -1
+        : Math.min(Math.abs(r.top - zone), Math.abs(r.bottom - zone));
+      if (d < bestD) { bestD = d; best = el; }
+    }
+    S.scrollLine = best && best.dataset.li !== 'extra' ? Number(best.dataset.li) : null;
+    applyActive();
+  }
+  const onScroll = () => {
+    cancelAnimationFrame(scrollRaf);
+    scrollRaf = requestAnimationFrame(pickLine);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  pickLine();
+
+  const resize = () => drawLinks(S.hover ?? S.focus ?? S.scrollLine);
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('hashchange', () => {
     window.removeEventListener('resize', resize);
+    window.removeEventListener('scroll', onScroll);
     io.disconnect();
   }, { once: true });
 }

@@ -20,10 +20,11 @@
   padding-left: 3px;
 }
 .atlas-head h1 {
+  font-family: var(--serif-display);
   font-size: clamp(46px, 8.4vw, 96px);
   line-height: 0.98;
   letter-spacing: 0.1em;
-  font-weight: 400;
+  font-weight: 600;
 }
 .atlas-head__side {
   text-align: right;
@@ -42,6 +43,105 @@
   letter-spacing: 0.04em;
   color: var(--ink);
   line-height: 1.2;
+}
+
+/* ---------- 今日之象 ----------
+   按日期起的一卦，停在首页顶部。收起后写入档案，不再出现。 */
+.daily {
+  margin-top: clamp(18px, 2.4vw, 28px);
+  padding: 13px 18px 12px;
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--cin);
+  border-radius: 2px;
+  background: var(--paper-raise);
+}
+.daily__head { display: flex; align-items: baseline; gap: 12px; }
+.daily__k { font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.2em; color: var(--cin); }
+.daily__date { font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.08em; color: var(--ink-3); }
+.daily__close {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1;
+  color: var(--ink-3);
+  transition: color 180ms var(--ease);
+}
+.daily__close:hover { color: var(--cin); }
+.daily__body { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
+.daily__hex { flex: none; color: var(--ink); }
+.daily__text { min-width: 0; }
+.daily__name { font-size: 22px; letter-spacing: 0.1em; color: var(--ink); }
+.daily__name:hover { color: var(--cin); }
+.daily__meta {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+.daily__meta a { color: var(--ink-2); border-bottom: 1px solid var(--rule); }
+.daily__meta a:hover { color: var(--cin); }
+.daily__line { margin-top: 6px; font-size: 16px; line-height: 1.8; letter-spacing: 0.04em; color: var(--ink-soft); }
+.daily__note {
+  margin-top: 8px;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+/* ---------- 十二消息卦环 ---------- */
+.xx-wrap { padding: 8px 0 0; }
+/* 容器叫 xx-fig 而不是 xx：节点也用 .xx，两者同名会让点击事件冒泡到容器上，
+   容器的处理器读不到 data-num，于是跳到 #/gua/undefined。 */
+.xx-fig { position: relative; width: min(76vh, 100%); aspect-ratio: 1; margin: 0 auto; }
+.xx-fig svg { width: 100%; height: 100%; overflow: visible; }
+.xx__ring { fill: none; stroke: var(--rule); stroke-width: 1; }
+.xx__ring--in { stroke: var(--rule-faint); stroke-dasharray: 1 5; }
+.xx { cursor: pointer; }
+.xx__hit { fill: transparent; }
+.xx rect {
+  fill: var(--ink-soft);
+  opacity: 0.72;
+  transition: fill 200ms var(--ease), opacity 200ms var(--ease);
+}
+.xx:hover rect, .xx.is-now rect { fill: var(--cin); opacity: 1; }
+.xx.is-now .xx__hit { stroke: var(--cin-line); stroke-width: 1; }
+.xx:focus-visible { outline: none; }
+.xx:focus-visible .xx__hit { stroke: var(--cin); stroke-width: 1.4; }
+.xx__zhi, .xx__name {
+  font-family: var(--serif);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.xx__zhi { font-size: 13px; letter-spacing: 0.1em; fill: var(--ink-3); }
+.xx__name { font-size: 15px; letter-spacing: 0.08em; fill: var(--ink-2); }
+.xx__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  pointer-events: none;
+}
+.xx__center > * { pointer-events: auto; }
+.xx__now { font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.2em; color: var(--cin); }
+.xx__full { font-size: clamp(20px, 2.4vw, 28px); letter-spacing: 0.12em; color: var(--ink); }
+.xx__full:hover { color: var(--cin); }
+.xx__note { font-family: var(--sans); font-size: 11px; letter-spacing: 0.1em; color: var(--ink-3); }
+.xx__hint {
+  margin: 14px auto 0;
+  max-width: 40em;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--ink-2);
+  text-align: center;
 }
 
 /* ---------- 视角切换 ---------- */
@@ -236,15 +336,60 @@
 
 /* ---------- 圆图 ---------- */
 .wheel svg { width: 100%; height: 100%; overflow: visible; }
+
+/* ---------- 天行健：圆图自转 ----------
+   环、辐线、节点、连线一起转；标签各自反向自转，于是跟着自己的扇区走、字却始终正立。
+   180 秒一圈：慢到看不出在动，但盯着看一会儿就知道天在转。 */
+.wheel__spin {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: wheelspin 180s linear infinite;
+}
+.wheel__spin text {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: wheelcounterspin 180s linear infinite;
+}
+@keyframes wheelspin { to { transform: rotate(360deg); } }
+@keyframes wheelcounterspin { to { transform: rotate(-360deg); } }
+
+/* 观者凝神则止：指针进入或焦点落在圆图上时停转。
+   不停的话外圈节点每秒漂移约 10px，鼠标停住不到一秒就滑出命中区了。 */
+.wheel-wrap:hover .wheel__spin,
+.wheel-wrap:hover .wheel__spin text,
+.wheel-wrap:focus-within .wheel__spin,
+.wheel-wrap:focus-within .wheel__spin text { animation-play-state: paused; }
+
+/* 指针视差：幅度压到 3px，方向随指针，命中区（r=9）不会因此跑掉 */
+.wheel {
+  translate: calc(var(--px, 0) * 3px) calc(var(--py, 0) * 3px);
+  transition: translate 260ms var(--ease);
+}
+
+/* 群星呼吸：每颗错峰，用 --i（该卦在圆周上的槽位）错开相位 */
+.node { animation: nodebreath 5.2s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -0.41s); }
+@keyframes nodebreath { from { opacity: 0.7; } to { opacity: 1; } }
+.node.is-active, .node.is-paired, .node:hover { animation: none; opacity: 1; }
+.node.is-paired rect { fill: var(--cin); opacity: 0.86; }
+.node.is-paired .node__hit { stroke: var(--cin-line); stroke-width: 1; }
 .wheel__ring { fill: none; stroke: var(--rule); stroke-width: 1; }
 .wheel__ring--faint { stroke: var(--rule-faint); stroke-dasharray: 1 5; }
 .wheel__spoke { stroke: var(--rule-faint); stroke-width: 1; }
+/* 错卦光迹：pathLength=1，于是 dasharray 用「整条线」作单位。
+   悬停时从这一端扫向对端，扫完留一条带光的朱砂细线。 */
 .wheel__chord {
   fill: none;
   stroke: var(--cin);
   stroke-width: 1.1;
-  opacity: 0.5;
-  transition: opacity 260ms var(--ease);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cin) 70%, transparent));
+}
+.wheel__chord.is-live { animation: chordtrace 620ms var(--ease-settle) both; }
+@keyframes chordtrace {
+  0%   { stroke-dashoffset: 1; opacity: 0.25; }
+  100% { stroke-dashoffset: 0; opacity: 0.9; }
 }
 .wheel__trigram {
   font-family: var(--serif);
@@ -414,12 +559,7 @@
 .node.is-active .node__hit { fill: var(--cin-soft); }
 .node:focus-visible { outline: none; }
 .node:focus-visible .node__hit { stroke: var(--cin); stroke-width: 1.2; }
-.wheel__chord.is-live {
-  stroke: var(--cin);
-  stroke-width: 1;
-  opacity: 0.55;
-  stroke-dasharray: 3 4;
-}
+
 
 /* 星图页放宽容器：圆图可以出血，标题仍在栅格内 */
 .sheet--bleed {
@@ -491,6 +631,122 @@
 .wheel-card__cta { margin-top: 15px; }
 .wheel-card .relrow { padding: 7px 0; font-size: 12px; }
 .wheel-card .relrow__k { font-size: 10px; }
+
+/* ---------- 先天圆图：占满首屏 ----------
+   圆是空的，四个角就是空的：题签居左上、统计居右上、检索居左下、
+   三视图开关居正下、浮层居右下。圆图因此独占整个首屏，
+   不必再被 96px 的大标题挤到折线以下。
+   只在够宽够高的屏幕上启用，窄屏回到原本的上下排布。 */
+@media (min-width: 1100px) and (min-height: 620px) {
+  .sheet--bleed.is-wheel {
+    max-width: none;
+    padding: 0;
+    position: relative;
+    min-height: calc(100vh - var(--rail-h));
+  }
+  .sheet--bleed.is-wheel .atlas-head {
+    position: absolute;
+    z-index: 6;
+    top: 26px;
+    left: clamp(18px, 4vw, 52px);
+    right: clamp(18px, 4vw, 52px);
+    padding: 0;
+    border: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    /* 题签与统计都不交互。这一栏横跨整幅宽度、盖在圆图上半部之上，
+       不放开指针事件的话，上半圈的星点既点不到也停不了转。 */
+    pointer-events: none;
+  }
+  .sheet--bleed.is-wheel .atlas-head > div:first-child {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  /* 题签：竖排，「万象星图」四字自上而下 */
+  .sheet--bleed.is-wheel .atlas-head h1 {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-size: clamp(30px, 3vw, 42px);
+    line-height: 1;
+    letter-spacing: 0.26em;
+    margin: 0;
+  }
+  .sheet--bleed.is-wheel .atlas-head__latin {
+    writing-mode: vertical-rl;
+    margin: 0;
+    padding: 3px 0 0;
+    letter-spacing: 0.4em;
+  }
+  .sheet--bleed.is-wheel .atlas-head__side {
+    display: flex;
+    gap: 26px;
+    align-items: baseline;
+    text-align: right;
+    padding: 0;
+  }
+  .sheet--bleed.is-wheel .atlas-head__side div b {
+    display: inline;
+    font-size: 22px;
+    margin-right: 6px;
+  }
+  /* 开关与检索脱离文档流，钉在首屏下方：罗盘居中，检索居左。
+     用 fixed 而非 absolute，是因为 .sheet 里还有页脚注释，
+     absolute 会把它们送到整页最底下而不是首屏最底下。 */
+  .sheet--bleed.is-wheel .atlas-bar { display: contents; }
+  .sheet--bleed.is-wheel .switch {
+    position: fixed;
+    z-index: 6;
+    left: 50%;
+    bottom: 26px;
+    transform: translateX(-50%);
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(12px) saturate(1.3);
+    -webkit-backdrop-filter: blur(12px) saturate(1.3);
+    box-shadow: var(--shadow-lift);
+  }
+  .sheet--bleed.is-wheel .atlas-tools {
+    position: fixed;
+    z-index: 6;
+    left: clamp(18px, 4vw, 52px);
+    bottom: 30px;
+    padding: 0;
+  }
+  .sheet--bleed.is-wheel .atlas-body { padding: 14px 0 0; }
+  .sheet--bleed.is-wheel .wheel-wrap { margin-inline: 0; position: static; }
+  .sheet--bleed.is-wheel .wheel {
+    width: min(calc(100vh - var(--rail-h) - 56px), 100%);
+    margin: 0 auto;
+  }
+  .sheet--bleed.is-wheel .wheel-card {
+    position: fixed;
+    right: clamp(18px, 4vw, 52px);
+    bottom: 26px;
+    width: 236px;
+  }
+  .sheet--bleed.is-wheel .atlas-note {
+    margin-inline: clamp(18px, 4vw, 52px);
+  }
+  /* 圆图独占首屏，今日之象收成右上角一张小卡 */
+  .sheet--bleed.is-wheel .daily {
+    position: fixed;
+    top: calc(var(--rail-h) + 104px);
+    right: clamp(18px, 4vw, 52px);
+    z-index: 6;
+    width: 264px;
+    margin: 0;
+    padding: 11px 14px 10px;
+  }
+  .sheet--bleed.is-wheel .daily__body { gap: 12px; margin-top: 8px; }
+  .sheet--bleed.is-wheel .daily__name { font-size: 18px; }
+  .sheet--bleed.is-wheel .daily__line { font-size: 13.5px; line-height: 1.7; }
+  .sheet--bleed.is-wheel .daily__note { display: none; }
+}
 
 @media (max-width: 900px) {
   /* 窄屏没有余量做浮层，回到夹在圆图下方的一栏 */
