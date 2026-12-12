@@ -3,6 +3,7 @@
    ============================================================================= */
 
 import { getHex } from '../corpus.js';
+import { comparisonHref, forLine, forHex } from '../comparisons.js';
 import { lessonHref } from '../reading.js';
 import { variantHTML } from '../sources.js';
 import { studyControls, wireStudy } from './study.js';
@@ -49,6 +50,7 @@ const ORDER = ['象', '辞', '爻', '变', '记'];
 
 export default function renderHex({ num, Store }) {
   const h = getHex(num);
+  const course = forHex(num);
   if (!h) {
     return { html: `<div class="sheet" style="padding:80px 0"><h1 class="masthead__title">未找到此卦</h1><p class="masthead__sub">请从图谱重新选择。</p><p style="margin-top:22px"><a class="btn" href="#/atlas">返回图谱</a></p></div>`, after: () => {} };
   }
@@ -114,7 +116,7 @@ export default function renderHex({ num, Store }) {
           </div>
           <div class="reading-shortcuts">
             <a href="${lessonHref(num)}">从${h.lines[0].title}研读 →</a>
-            ${num === 63 || num === 64 ? '<a href="#/compare">同句对读 · 曳其輪</a>' : ''}
+            ${course ? `<a href="${comparisonHref(course.id)}">同句对读 · ${course.name}</a>` : ''}
           </div>
         </header>
         <section class="sec" id="sec-xiang">${xiangHTML(h)}</section>
@@ -348,6 +350,7 @@ function yaoHTML(h, Store) {
   let rows = '';
   for (let i = 0; i < 6; i++) {
     const L = h.lines[i];
+    const course = forLine(h.num, i + 1);
     const path = `lines.${i}`;
     const note = Store.lineNoteOf(h.num, i);
     const excerpted = Store.get().excerpts.includes(`${h.num}:${i}`);
@@ -365,8 +368,9 @@ function yaoHTML(h, Store) {
         <p class="li__apply" data-full>${L.apply}</p>
         ${variantHTML(h.num, path + '.text')}${variantHTML(h.num, path + '.xiang')}
         ${notesHTML(h.commentary.filter(c => c.lineIndex === i), L.title + '注疏')}
-        ${h.num === 63 && i === 0 ? '<a class="source-note" href="#/gua/64/2">对读未济九二 · 曳其輪，貞吉 →</a>' : ''}
-        ${h.num === 64 && i === 1 ? '<a class="source-note" href="#/gua/63/1">对读既济初九 · 曳其輪，濡其尾，无咎 →</a>' : ''}
+        ${course ? `<a class="source-note" href="${comparisonHref(course.id, false, { num: h.num, pos: i + 1 })}">对读 · ${course.title} →</a>` : ''}
+        ${h.num === 63 && i === 0 ? '<a class="source-note" href="#/gua/64/2">看未济九二爻卡 →</a>' : ''}
+        ${h.num === 64 && i === 1 ? '<a class="source-note" href="#/gua/63/1">看既济初九爻卡 →</a>' : ''}
         ${note ? `<p class="li__note" data-note="${i}">${note.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : ''}
         <div class="li__tools">
           <a class="line-read" href="${lessonHref(h.num, i + 1)}" aria-label="研读${h.name}${L.title}">研读此爻 →</a>

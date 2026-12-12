@@ -18,7 +18,9 @@ import renderJing, { wireJing } from './views/jing.js';
 import renderLu from './views/lu.js';
 import renderGuide from './views/guide.js';
 
-import { renderLesson, renderComparison } from './views/lesson.js';
+import { renderLesson } from './views/lesson.js';
+import { renderComparison } from './views/compare.js';
+import { resolveComparison } from './comparisons.js';
 import renderTransform from './views/transform.js';
 
 const NAV = [
@@ -306,7 +308,7 @@ function shellHTML() {
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, '');
   if (!h) return { view: 'home', arg: null };
-  const [seg, arg, detail] = h.split('/');
+  const [seg, arg, detail] = h.split('?')[0].split('/');
   return { view: seg || 'atlas', arg: arg || null, detail, path: h };
 }
 
@@ -403,9 +405,17 @@ async function route() {
         ({ html, after } = renderLesson({ num: address.num, pos: address.pos, Store, previous: current.reading }));
         break;
       }
-      case 'compare':
-        ({ html, after } = renderComparison({ Store, quiz: arg === 'quiz' }));
+      case 'compare': {
+        const route = resolveComparison(path);
+        if (!route) {
+          html = `<section class="sheet reading-error"><h1 class="masthead__title">找不到这堂对读课</h1>
+            <p>请检查课程名称与来源爻位。</p>
+            <a class="btn" href="#/compare">从曳轮读起</a> <a class="btn" href="#/lu">查看四课</a></section>`;
+          break;
+        }
+        ({ html, after } = renderComparison({ Store, ...route }));
         break;
+      }
       case 'transform':
         ({ html, after } = renderTransform({ num: Number(arg), mode: detail }));
         break;

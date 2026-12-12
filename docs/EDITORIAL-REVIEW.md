@@ -156,3 +156,22 @@
 - 经传 1,094 个字段按分卷、行号及可用的爻题反查。固定版本与之前一致。全部 72 则选注逐段标明行范围，渐初六补爻索引。
 - 对照注本复核了 11 处释义及异文依据。大壮九三「羸」据朱熹训困，井卦辞「羸」据朱熹训败。未济九二原文仍用「直」，异文处另列王、程本所附小象的「正」。
 - 校验范围是电子文本和指定行范围。选注的现代句读、译解、取象图和教学问题均为编辑内容，未进行独立专家审定。
+
+## 2026-12-12 · 四课八爻
+
+原有 72 则选注全部保留。乾九五、节初九、节九二、泰初九、否初六各补王弼、程颐、朱熹三则，合计新增 15 则。原有爻辞、小象、白话和研读提示未改动。下表列出八处爻位的选注位置。卷次和行号链接均由发布语料中的 `source` 字段取得。
+
+| 课 | 爻位 | 王弼《周易注》 | 程颐《伊川易传》 | 朱熹《原本周易本义》 |
+|---|---|---|---|---|
+| 曳轮 | 既济初九 | [卷六 · 222 行](https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_006.txt#L222) | [卷四 · 2111–2112 行](https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_004.txt#L2111-L2112) | [卷二 · 491 行](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L491) |
+| 曳轮 | 未济九二 | [卷六 · 254 行](https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_006.txt#L254) | [卷四 · 2240 行](https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_004.txt#L2240) | [卷二 · 507 行](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L507) |
+| 见龙 | 乾九二 | [卷一 · 13–14 行](https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_001.txt#L13-L14) | [卷一 · 33 行](https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt#L33) | [卷一 · 30 行](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L30) |
+| 见龙 | 乾九五 | [卷一 · 23 行](https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_001.txt#L23) | [卷一 · 48–49 行](https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt#L48-L49) | [卷一 · 39 行](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L39) |
+| 不出 | 节初九 | [卷六 · 142 行](https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_006.txt#L142) | [卷四 · 1786 行](https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_004.txt#L1786) | [卷二 · 446 行](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L446) |
+| 不出 | 节九二 | [卷六 · 143–144 行](https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_006.txt#L143-L144) | [卷四 · 1804–1805 行](https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_004.txt#L1804-L1805) | [卷二 · 447 行](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L447) |
+| 拔茅 | 泰初九 | [卷二 · 18 行](https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_002.txt#L18) | [卷一 · 1513–1515 行](https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt#L1513-L1515) | [卷一 · 206–207 行](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L206-L207) |
+| 拔茅 | 否初六 | [卷二 · 47 行](https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_002.txt#L47) | [卷一 · 1660–1661 行](https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt#L1660-L1661) | [卷一 · 222–224 行](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L222-L224) |
+
+**否初六的录文差异。** [本站经传底本](https://github.com/kanripo/KR1a0001/blob/8284adbf9e3435d713180e24f05bf75f8b7d1d96/KR1a0001_012.txt#L39-L47)在「以其彙」后作「貞吉亨」，[《原本周易本义》卷一电子本](https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L221-L224)相应经文录作「征吉亨」，同处注有「戒其貞」。两种电子录文的区别可以核查，尚不能据此裁定原刻字形或归因于某位作者。保留原有的「貞」，在研读、全卦和对读中说明。拔茅课的回忆题只考小象「志在外」对应的爻位。节卦两种门庭的解释供研讨，回忆题只考原文「知通塞」。
+
+`python3 -I docs/verify_sources.py 归档目录` 在四份固定提交的归档中核对 1,094 段经传、87 则选注和 12 处释义及异文依据。`npm test` 另核对八爻的重点词、题干和唯一答案，并从离线安装包比对 24 条实际显示的原文、书名和卷次。编者句读、本站导读与现代插画仍属教学材料。

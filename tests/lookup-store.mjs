@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { loadCorpus, searchCorpus, searchHex } from '../js/corpus.js';
+import { comparisons, comparisonHref, resolveComparison, forLine, lineId } from '../js/comparisons.js';
 import * as Store from '../js/store.js';
 
 // 直接读仓库快照，不启动浏览器，也不接触用户的存储。
@@ -224,7 +225,7 @@ test('阅读足迹与卦卡的非法数据、旧档案升级、配额失败不�
   assert.equal(Store.readingOf(63,0).at,17);
   assert.deepEqual(Store.dueCards(19),[1]);
   assert.equal(Store.hasCard(2),false);
-  assert.deepEqual(Store.dueSummary(24), {cards:[1,3],comparison:true,total:3});
+  assert.deepEqual(Store.dueSummary(24), {cards:[1,3],comparisons:['wheel'],total:3});
   assert.equal(Store.cardOf(2).next,30);
   Store.saveLesson({num:1,pos:2,at:31},'王弼');
   Store.init();
@@ -291,4 +292,121 @@ test('自评、阅读和卦卡分别操作，合并旧备份不会重开已移�
   assert.equal(Store.dueCount(card.next-1),0);
   assert.equal(Store.dueCount(card.next),1);
   assert.deepEqual(Store.dueCards(card.next),[2]);
+});
+
+test('四堂对读的圈点、答案、三家选注可以逐一定位到八个原爻', () => {
+  const expected = {
+    wheel: ['63:1','64:2','64:2'], dragon: ['1:2','1:5','1:5'],
+    gates: ['60:1','60:2','60:1'], roots: ['11:1','12:1','11:1']
+  };
+  assert.deepEqual(comparisons.map(c => c.id), Object.keys(expected));
+  for (const c of comparisons) {
+    assert.deepEqual([...c.sides.map(lineId),c.quiz.answer],expected[c.id]);
+    const correct = [];
+    for (const s of c.sides) {
+      assert.equal(forLine(s.num,s.pos),c);
+      const h = views[s.num-1], l = h.lines[s.pos-1];
+      assert.deepEqual(h.commentary.filter(n=>n.lineIndex===s.pos-1).map(n=>n.school),['王弼','程颐','朱熹']);
+      for (const key of [c.common,...s.words]) assert.equal(l.text.split(key).length,2,lineId(s)+' '+key);
+      assert.equal(l.xiang.split(s.image).length,2,lineId(s)+' '+s.image);
+      if (l[c.quiz.field].includes(c.quiz.cue)) correct.push(lineId(s));
+      for (const quiz of [false,true]) {
+        const path = comparisonHref(c.id,quiz,s).slice(2);
+        assert.deepEqual(resolveComparison(path),{course:c,quiz,card:s});
+      }
+    }
+    assert.deepEqual(correct,[c.quiz.answer]);
+    assert(c.quiz.question.includes(c.quiz.cue));
+  }
+  assert.equal(resolveComparison('compare').course.id,'wheel');
+  assert.equal(resolveComparison('compare/quiz').quiz,true);
+  assert.equal(resolveComparison('compare/roots').course.quiz.field,'xiang');
+  for (const path of ['compare/quiz/quiz','compare/nope','compare/foo/quiz','compare///','compare?from=gua-1-2',
+    'compare/dragon?from=gua-1-3','compare/dragon/quiz?from=bad','compare/dragon/quiz/9']) {
+    assert.equal(resolveComparison(path),null,path);
+  }
+});
+
+test('旧版单课并入曳轮，四课按课号分别计时、合并和去重', () => {
+  Store.resetAll();
+  const old = { at:10, next:500, correct:true };
+  Store.importAll({lesson:{last:{num:1,pos:2,at:1},review:old}});
+  assert.deepEqual(Store.get().comparisonReviews,{wheel:old});
+  const recent = {at:50,next:200,correct:true,answer:'1:5'};
+  assert.ok(Store.saveLessonReview(recent,'dragon'));
+  const backup = {
+    lesson:{last:null,review:{at:6,next:8,correct:false}},
+    comparisonReviews:{
+      wheel: { at:20, next:400, correct:false, answer:'63:1' },
+      dragon:{ at:40, next:70, correct:false, answer:'1:2' },
+      roots:{ at:33, next:250, correct:true, answer:'11:1' },
+      gates:{ at:32, next:250, correct:true, answer:'60:1' },
+    }
+  };
+  const prev = Store.previewImport(backup);
+  assert.deepEqual([prev.local.comparisons,prev.incoming.comparisons,prev.merged.comparisons],[2,4,4]);
+  assert.equal(prev.merged.cards,4);
+  assert.equal(Store.dueCount(500),2);
+  Store.importAll(backup,'merge');
+  assert.equal(Store.dueCount(199),0);
+  assert.deepEqual(Store.dueSummary(200).comparisons,['dragon']);
+  assert.deepEqual(Store.dueSummary(250).comparisons,['dragon','gates','roots']);
+  assert.deepEqual(Store.dueSummary(400),{cards:[],comparisons:['dragon','gates','roots','wheel'],total:4});
+  assert.deepEqual(Store.get().comparisonReviews.dragon,recent);
+  assert.deepEqual(Store.get().lesson.review,backup.comparisonReviews.wheel);
+  const once = structuredClone(Store.get());
+  Store.importAll(backup,'merge');
+  assert.deepEqual(Store.get(),once);
+  const saved = Store.exportAll();
+  Store.resetAll();
+  Store.importAll(saved);
+  assert.deepEqual(Store.init(),once);
+  Store.importAll({lesson:{last:null,review:{at:99,next:1000,correct:true}}},'merge');
+  assert.equal(Store.get().comparisonReviews.wheel.next,1000);
+  assert.equal(Store.dueCount(400),3);
+  Store.importAll(Store.previousBackup());
+  assert.deepEqual(Store.get(),once);
+});
+
+test('无效课号、答案与同卦错误爻位不能改档案，写入失败可重试', t => {
+  Store.resetAll();
+  Store.saveLessonReview({at:5,next:7,correct:true});
+  const snapshot = structuredClone(Store.get()), oldDisk = new Map(disk);
+  const valid = {at:30,next:50,answer:'1:5',correct:true};
+  for (const [id,review] of [
+    ['unknown',valid], ['constructor',valid], ['roots',valid], ['dragon',null],
+    ['dragon',{...valid,answer:'1:3'}], ['dragon',{...valid,answer:'1:2'}],
+    ['dragon',{...valid,answer:1}], ['dragon',{...valid,next:-50}]
+  ]) {
+    assert.throws(()=>Store.importAll({comparisonReviews:{[id]:review}},'merge'));
+    assert.equal(Store.saveLessonReview(review,id),false);
+  }
+  assert.throws(()=>Store.importAll({comparisonReviews:[]}));
+  assert.deepEqual(Store.get(),snapshot);
+  assert.deepEqual(disk,oldDisk);
+  const set = memory.setItem;
+  t.after(()=>{memory.setItem=set;});
+  t.mock.method(console,'warn',()=>{});
+  memory.setItem = ()=>{throw new Error('quota');};
+  assert.equal(Store.saveLessonReview(valid,'dragon'),false);
+  assert.equal(Store.saveLessonReview({at:30,next:50,correct:false}),false);
+  assert.deepEqual(Store.get(),snapshot);
+  assert.deepEqual(disk,oldDisk);
+  memory.setItem=set;
+  assert.ok(Store.saveLessonReview(valid,'dragon'));
+  assert.equal(Store.dueSummary(99).total,2);
+});
+
+test('两个窗口分别答课和记批注，重新读取时都保留', async () => {
+  Store.resetAll();
+  const other = await import('../js/store.js?compare-window');
+  other.init();
+  assert.ok(Store.saveLessonReview({at:100,next:200,correct:true,answer:'1:5'},'dragon'));
+  other.setLineNote(1,4,'乾九五的札记');
+  assert.ok(other.saveLessonReview({at:101,next:201,correct:true,answer:'60:1'},'gates'));
+  assert.ok(Store.saveLessonReview({at:102,next:204,correct:false,answer:'12:1'},'roots'));
+  assert.deepEqual(other.latest(),Store.get());
+  assert.deepEqual(Store.dueSummary(204).comparisons,['dragon','gates','roots']);
+  assert.equal(Store.lineNoteOf(1,4),'乾九五的札记');
+  assert.equal(Store.get().lesson.review,null);
 });

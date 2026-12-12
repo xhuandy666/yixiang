@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "pretest": "python3 -I docs/verify.py && python3 scripts/package_site.py",
-    "test": "node --test tests/lookup-store.mjs tests/learning.cjs tests/reading.cjs tests/offline-updates.cjs"
+    "test": "node --test tests/lookup-store.mjs tests/learning.cjs tests/reading.cjs tests/comparisons.cjs tests/offline-updates.cjs"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

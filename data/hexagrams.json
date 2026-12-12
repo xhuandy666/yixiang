@@ -105,6 +105,30 @@
         "text": "九二雖未得位，而大人之德已著。",
         "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L30",
         "lineIndex": 1
+      },
+      {
+        "school": "王弼",
+        "work": "周易注",
+        "location": "卷一 · 九五",
+        "text": "龍德在天，則大人之路亨也。",
+        "source": "https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_001.txt#L23",
+        "lineIndex": 4
+      },
+      {
+        "school": "程颐",
+        "work": "伊川易传",
+        "location": "卷一 · 九五",
+        "text": "聖人既得天位，則利見在下大徳之人，與共成天下之事。",
+        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt#L48-L49",
+        "lineIndex": 4
+      },
+      {
+        "school": "朱熹",
+        "work": "原本周易本义",
+        "location": "卷一 · 九五",
+        "text": "特所利見者在上之大人耳。若有其位，則為利見九二在下之大人也。",
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L39",
+        "lineIndex": 4
       }
     ]
   },
@@ -943,6 +967,30 @@
         "location": "卷一 · 卦辞",
         "text": "為卦天地交而二氣通，故為泰。",
         "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L203"
+      },
+      {
+        "school": "王弼",
+        "work": "周易注",
+        "location": "卷二 · 初九",
+        "text": "茅之爲物，拔其根而相牽引者也。",
+        "source": "https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_002.txt#L18",
+        "lineIndex": 0
+      },
+      {
+        "school": "程颐",
+        "work": "伊川易传",
+        "location": "卷一 · 初九",
+        "text": "君子之進，必與其朋類相牽援，如茅之根然，拔其一則牽連而起矣。",
+        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt#L1513-L1515",
+        "lineIndex": 0
+      },
+      {
+        "school": "朱熹",
+        "work": "原本周易本义",
+        "location": "卷一 · 初九",
+        "text": "占者陽剛，則其征吉矣。",
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L206-L207",
+        "lineIndex": 0
       }
     ]
   },
@@ -1027,6 +1075,30 @@
         "location": "卷一 · 卦辞",
         "text": "乾徃居外，坤來居内。",
         "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L220"
+      },
+      {
+        "school": "王弼",
+        "work": "周易注",
+        "location": "卷二 · 初六",
+        "text": "順非健也，何可以征？",
+        "source": "https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_002.txt#L47",
+        "lineIndex": 0
+      },
+      {
+        "school": "程颐",
+        "work": "伊川易传",
+        "location": "卷一 · 初六",
+        "text": "泰之時則以同征為吉，否之時則以同貞為亨。",
+        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt#L1660-L1661",
+        "lineIndex": 0
+      },
+      {
+        "school": "朱熹",
+        "work": "原本周易本义",
+        "location": "卷一 · 初六",
+        "text": "故戒其貞，則吉而亨。",
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L222-L224",
+        "lineIndex": 0
       }
     ]
   },
@@ -5042,6 +5114,54 @@
         "location": "卷二 · 卦辞",
         "text": "節，有限而止也。為卦下兑上坎，澤上有水，其容有限，故為節。",
         "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L444-L445"
+      },
+      {
+        "school": "王弼",
+        "work": "周易注",
+        "location": "卷六 · 初九",
+        "text": "故明於通塞，慮於險僞，不出戸庭，愼密不失，然後事濟而无咎也。",
+        "source": "https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_006.txt#L142",
+        "lineIndex": 0
+      },
+      {
+        "school": "程颐",
+        "work": "伊川易传",
+        "location": "卷四 · 初九",
+        "text": "戸庭，戸外之庭。門庭，門内之庭。",
+        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_004.txt#L1786",
+        "lineIndex": 0
+      },
+      {
+        "school": "朱熹",
+        "work": "原本周易本义",
+        "location": "卷二 · 初九",
+        "text": "户庭，户外之庭也。",
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L446",
+        "lineIndex": 0
+      },
+      {
+        "school": "王弼",
+        "work": "周易注",
+        "location": "卷六 · 九二",
+        "text": "初已造之，至二宜宣其制矣。",
+        "source": "https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_006.txt#L143-L144",
+        "lineIndex": 1
+      },
+      {
+        "school": "程颐",
+        "work": "伊川易传",
+        "location": "卷四 · 九二",
+        "text": "唯其失徳失時，是以凶也。",
+        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_004.txt#L1804-L1805",
+        "lineIndex": 1
+      },
+      {
+        "school": "朱熹",
+        "work": "原本周易本义",
+        "location": "卷二 · 九二",
+        "text": "門庭，門内之庭也。",
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L447",
+        "lineIndex": 1
       }
     ]
   },

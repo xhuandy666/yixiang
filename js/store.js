@@ -4,6 +4,7 @@
    ============================================================================= */
 
 import { isHexNumber, isLineNumber } from './reading.js';
+import { comparisonById, comparisons, lineId } from './comparisons.js';
 
 const KEY = 'yixiang.v1';
 const BEFORE_IMPORT = KEY + '.before-import';
@@ -23,7 +24,8 @@ const BLANK = () => ({
   lineNotes: {},            // { `num:idx`: string }
   cards: {},                // { [num]: { last, next, step, reps, lapses, paused?, updated? } }
   explicitCards: true,      // 旧版按掌握程度隐式加入卦卡，新版由读者自己选择
-  lesson: { last: null, review: null },
+  lesson: { last: null, review: null },   // review 仅镜像曳轮，供上一版回退时读取
+  comparisonReviews: {},                 // 课号 → { at, next, correct, answer? }
   readLines: {},             // 卦号:爻索引 → { at, school? }，只记阅读足迹
   collected: [],            // [num]
   excerpts: [],             // 爻辞摘录，键为 num:idx
@@ -45,7 +47,7 @@ function read() {
     const data = { ...BLANK(), ...parsed };
     if (!record(data.lesson)) data.lesson = BLANK().lesson;
     if (!validLast(data.lesson.last)) data.lesson.last = null;
-    if (!validReview(data.lesson.review)) data.lesson.review = null;
+    restoreReviews(data);
     if (!validReadLines(data.readLines)) data.readLines = {};
     restorePosition(data);
     if (!parsed.explicitCards) migrateCards(data);
@@ -212,7 +214,7 @@ export function toggleCollected(num) {
   return null;
 }
 
-/* ---------- 逐爻研读与既济、未济对读课 ---------- */
+/* ---------- 逐爻研读与同句对读 ---------- */
 function validLast(last) {
   return last === null || (record(last) && isHexNumber(last.num)
     && isLineNumber(last.pos) && timestamp(last.at));
@@ -251,10 +253,6 @@ export function readingOf(num, index) {
 export function readingCount(data = get()) {
   return new Set(Object.keys(data.readLines).map(k => k.split(':')[0])).size;
 }
-function validReview(review) {
-  return review === null || (record(review) && timestamp(review.at)
-    && timestamp(review.next) && typeof review.correct === 'boolean');
-}
 export function saveLesson(last, school) {
   if (!last || !validLast(last)) return false;
   const data = latest();
@@ -271,20 +269,43 @@ export function saveLesson(last, school) {
   Object.assign(data, previous);
   return false;
 }
-export function saveLessonReview(review) {
-  if (!validReview(review)) return false;
-  const lesson = latest().lesson;
-  const previous = lesson.review;
-  lesson.review = review;
+function validReview(id, review) {
+  const course = comparisonById(id);
+  if (!course || !record(review) || !timestamp(review.at) || !timestamp(review.next)
+    || typeof review.correct !== 'boolean') return false;
+  // 早期记录只有正误和时间。新记录一旦带有答案，必须与本课的卦号、爻位及正误一致。
+  return review.answer === undefined || (course.sides.some(side => lineId(side) === review.answer)
+    && review.correct === (course.quiz.answer === review.answer));
+}
+
+function restoreReviews(data) {
+  const entries = record(data.comparisonReviews) ? Object.entries(data.comparisonReviews) : [];
+  const reviews = Object.fromEntries(entries.filter(([id, review]) => validReview(id, review)));
+  const old = data.lesson.review;
+  // 回退到上一版后，读者可能重新答过曳轮。按同一课的作答时间合并，绝不重复计数。
+  if (validReview('wheel', old) && (!reviews.wheel || old.at > reviews.wheel.at)) reviews.wheel = old;
+  data.comparisonReviews = reviews;
+  data.lesson.review = reviews.wheel || null;
+}
+
+export function saveLessonReview(review, id = 'wheel') {
+  if (!validReview(id, review)) return false;
+  const data = latest();
+  const previous = data.comparisonReviews;
+  data.comparisonReviews = { ...previous, [id]: review };
+  data.lesson.review = data.comparisonReviews.wheel || null;
   if (persist()) return true;
-  lesson.review = previous;
+  data.comparisonReviews = previous;
+  data.lesson.review = previous.wheel || null;
   return false;
 }
+
 export function dueSummary(now = Date.now()) {
-  const { review } = get().lesson;
+  const reviews = get().comparisonReviews;
   const cards = dueCards(now);
-  const comparison = Boolean(review && review.next <= now);
-  return { cards, comparison, total: cards.length + Number(comparison) };
+  const due = comparisons.map(c => c.id).filter(id => reviews[id]?.next <= now)
+    .sort((a, b) => reviews[a].next - reviews[b].next);
+  return { cards, comparisons: due, total: cards.length + due.length };
 }
 export const dueCount = now => dueSummary(now).total;
 
@@ -386,7 +407,7 @@ function validateBackup(json) {
   if ('data' in parsed && (parsed.app !== 'yixiang' || parsed.version !== 1)) invalid();
   const payload = 'data' in parsed ? parsed.data : parsed;
   if (!record(payload) || (payload.version !== undefined && payload.version !== 1)) invalid();
-  if (!['progress', 'notes', 'lineNotes', 'collected', 'excerpts', 'cards', 'lesson', 'readLines'].some(k => k in payload)) invalid();
+  if (!['progress', 'notes', 'lineNotes', 'collected', 'excerpts', 'cards', 'lesson', 'readLines', 'comparisonReviews'].some(k => k in payload)) invalid();
   const next = BLANK();
   for (const field of Object.keys(next)) if (field in payload) next[field] = payload[field];
   for (const field of ['progress', 'notes', 'lineNotes', 'cards']) {
@@ -419,12 +440,16 @@ function validateBackup(json) {
   if (typeof next.sound !== 'boolean' || typeof next.dailyOff !== 'boolean') invalid();
   if (next.createdAt !== null && !timestamp(next.createdAt)) invalid();
   if (next.lastVisit !== null && (!record(next.lastVisit) || !isHexNumber(next.lastVisit.num) || !timestamp(next.lastVisit.at))) invalid();
-  if (!record(next.lesson) || !validLast(next.lesson.last) || !validReview(next.lesson.review)) invalid();
+  if (!record(next.lesson) || !validLast(next.lesson.last)
+    || (next.lesson.review !== null && !validReview('wheel', next.lesson.review))) invalid();
+  if (!record(next.comparisonReviews)
+    || Object.entries(next.comparisonReviews).some(([id, review]) => !validReview(id, review))) invalid();
   if (typeof next.explicitCards !== 'boolean' || !validReadLines(next.readLines)) invalid();
   if (!payload.explicitCards) migrateCards(next);
   next.readLines = { ...next.readLines };
   next.lesson = { ...next.lesson };
   restorePosition(next);
+  restoreReviews(next);
   next.collected = [...new Set(next.collected)];
   next.createdAt ||= Date.now();
   return next;
@@ -463,9 +488,13 @@ function combine(local, incoming) {
   const newer = (a, b, time = 'at') => (b?.[time] ?? -1) > (a?.[time] ?? -1) ? b : a;
   merged.lastVisit = newer(local.lastVisit, incoming.lastVisit);
   merged.visited = merged.visited.slice(0, 12);
+  merged.comparisonReviews = { ...local.comparisonReviews };
+  for (const [id, review] of Object.entries(incoming.comparisonReviews)) {
+    merged.comparisonReviews[id] = newer(local.comparisonReviews[id], review);
+  }
   merged.lesson = {
     last: newer(local.lesson.last, incoming.lesson.last),
-    review: newer(local.lesson.review, incoming.lesson.review),
+    review: merged.comparisonReviews.wheel || null,
   };
   merged.readLines = { ...local.readLines };
   for (const [key, entry] of Object.entries(incoming.readLines)) {
@@ -491,7 +520,8 @@ export function previewImport(json) {
     lineNotes: Object.keys(data.lineNotes).length,
     excerpts: data.excerpts.length,
     collected: data.collected.length,
-    cards: Object.values(data.cards).filter(c => !c.paused).length + Number(Boolean(data.lesson.review)),
+    cards: Object.values(data.cards).filter(c => !c.paused).length + Object.keys(data.comparisonReviews).length,
+    comparisons: Object.keys(data.comparisonReviews).length,
   });
   return { local: summary(local), incoming: summary(incoming), merged: summary(merged), conflicts };
 }

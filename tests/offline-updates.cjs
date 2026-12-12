@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { startSite } = require('./site-fixture.cjs');
 
-test('试读版 → 下载中断 → 全书研读 → 回退 → 再升级，保留批注、注家与复习', { timeout: 90000 }, async t => {
+test('全书研读 → 下载中断 → 四课 → 回退 → 再升级，保留批注、注家和四课的独立复习', { timeout: 90000 }, async t => {
   const {config, ctx, root, close} = await startSite();
   t.after(close);
   config.version = 'previous';
@@ -15,6 +15,7 @@ test('试读版 → 下载中断 → 全书研读 → 回退 → 再升级，保
   await open();
   await page.locator('#noteBox').fill('升级前的坤卦笔记');
   await page.locator('#levelrow [data-level=reading]').click();
+  await page.locator('[data-review-card]').click();
   await page.goto(root + '#/lesson/63/1');
   await page.locator('[data-write]').click();
   await page.locator('#lessonNote textarea').fill('旧版初九批注');
@@ -23,7 +24,7 @@ test('试读版 → 下载中断 → 全书研读 → 回退 → 再升级，保
   await page.locator('.recall button.jade').click();
   await page.locator('.recall a').click();
   await page.locator('.ledger-lesson').waitFor();
-  const quizTime = await page.evaluate(async () => (await import('./js/store.js')).get().lesson.review.next);
+  let quizTime = await page.evaluate(async () => (await import('./js/store.js')).get().lesson.review.next);
   await page.goto(root + '#/gua/2');
   await page.locator('#noteBox').waitFor();
   async function update() {
@@ -49,6 +50,7 @@ test('试读版 → 下载中断 → 全书研读 → 回退 → 再升级，保
     await ctx.setOffline(false);
     await page.goto(root + '#/gua/2');
   }
+  let added;
   config.version = 'site';
   config.revision = 'test-failed';
   config.fail = true;
@@ -74,20 +76,39 @@ test('试读版 → 下载中断 → 全书研读 → 回退 → 再升级，保
     });
     assert.deepEqual(progress,['旧版初九批注',quizTime,1]);
     if (rev === 'test-B') {
-      await page.goto(root+'#/lu');
-      await page.locator('[data-act=before-reading]').click();
-      assert.match(await page.locator('.archive-preview').innerText(), /既济初九/);
-      await page.locator('[data-import=cancel]').click();
+      const initial = await page.evaluate(async () => (await import('./js/store.js')).get().comparisonReviews);
+      assert.deepEqual(Object.keys(initial),['wheel']);
+      assert.equal(initial.wheel.next, quizTime);
       await page.goto(root+'#/lesson/1/2');
       await page.locator('[data-school="2"]').click();
       await page.locator('[data-write]').click();
       await page.locator('#lessonNote textarea').fill('新版九二批注');
+      for (const [id, answer] of [['dragon','1:5'],['gates','60:2'],['roots','11:1']]) {
+        await page.goto(root+'#/compare/'+id+'/quiz');
+        await page.locator(`[data-answer="${answer}"]`).click();
+        await page.locator('[data-schedule]').click();
+        await page.locator('.recall-saved a').waitFor();
+      }
+      added = await page.evaluate(async () => (await import('./js/store.js')).get().comparisonReviews);
+      assert.equal(Object.keys(added).length,4);
+      assert.deepEqual(added.wheel,initial.wheel);
     }
     if (rev === 'test-rollback') {
       await page.goto(root+'#/gua/1/2');
       assert.equal(await page.locator('#li-1 .li__note').textContent(),'新版九二批注');
+      // 回退到上一版，重新答曳轮。新版本必须只更新这一课。
+      await page.goto(root+'#/compare/quiz');
+      await page.locator('[data-answer="63"]').click();
+      await page.locator('.recall button.jade').click();
+      await page.locator('.recall a').waitFor();
+      quizTime = await page.evaluate(async () => (await import('./js/store.js')).get().lesson.review.next);
+      assert(quizTime < added.wheel.next);
     }
     if (rev === 'test-reinstall') {
+      const restored = await page.evaluate(async () => (await import('./js/store.js')).get().comparisonReviews);
+      assert.equal(restored.wheel.next,quizTime);
+      assert.equal(restored.wheel.correct,false);
+      for (const id of ['dragon','gates','roots']) assert.deepEqual(restored[id], added[id]);
       await page.goto(root+'#/lesson');
       await page.locator('.folio[data-num="1"][data-pos="2"]').waitFor();
       assert.equal(await page.locator('[data-school][aria-pressed=true]').innerText(),'朱熹');

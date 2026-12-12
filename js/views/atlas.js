@@ -1,5 +1,6 @@
 /* 首页引导与五种查卦方式。只挂载当前视图，切换时保留选中的卦。 */
 import { homeHTML, wireHome } from '../home.js';
+import { comparisonHref } from '../comparisons.js';
 import { allHex, getHex, groupByGong, searchCorpus } from '../corpus.js';
 import { TRIGRAMS, hexDom, hexSvg, trigramSvg, XIAN_ORDER, pad2, gongLabel,
   HEX_BY_BITS, changeLine } from '../engine.js';
@@ -191,7 +192,7 @@ export default function renderAtlas({ Store }) {
         <h2 id="atlasTitle" tabindex="-1">六十四卦图谱</h2>
         <div class="atlas-stats">
           ${started ? `<a href="#/lu">已读 ${started} 卦</a>` : ''}
-          ${due.total ? `<a href="${due.cards.length ? '#/lu/review' : '#/compare/quiz'}">${due.total} 张待复习</a>` : ''}
+          ${due.total ? `<a href="${due.cards.length ? '#/lu/review' : comparisonHref(due.comparisons[0], true)}">${due.total} 张待复习</a>` : ''}
         </div>
       </header>
       <div class="switch" role="tablist" aria-label="查卦方式" id="atlasSwitch">

@@ -85,7 +85,7 @@ test('全书逐爻研读与个人档案', { timeout: 120000 }, async t => {
           },path);
         }
       }
-      assert.deepEqual(coverage,{none:380,one:1,three:3});
+      assert.deepEqual(coverage,{none:375,one:1,three:8});
       assert.deepEqual(wide, [], '320px 下页面不应横向溢出');
       await book.reload();
       await book.goto(root+'#/lesson');
@@ -268,7 +268,7 @@ test('全书逐爻研读与个人档案', { timeout: 120000 }, async t => {
       assert.equal(await page.locator('#reviewJump').getAttribute('href'),'#/compare/quiz');
       assert.match(await page.locator('#flashName').innerText(),/对读卡/);
       await page.locator('#flashBtns a').click();
-      await page.locator('[data-answer="64"]').click();
+      await page.locator('[data-answer="64:2"]').click();
       await page.locator('.recall button.jade').click();
       await page.locator('.recall a').click();
       assert.equal(await page.locator('#dueCount').innerText(),'0');

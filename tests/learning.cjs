@@ -250,7 +250,7 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
       await book.locator('[data-panel=notes]').click();
       await checkCitations(book, '.parallel-notes', 6);
       await book.locator('.parallel-more a[href="#/compare/quiz"]').click();
-      await book.locator('[data-answer="64"]').click();
+      await book.locator('[data-answer="64:2"]').click();
       await book.locator('.recall button.jade').click();
       await book.locator('.recall a').click();
       assert.match(await book.locator('.ledger-lesson').innerText(), /上次答对/);

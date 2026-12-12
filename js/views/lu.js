@@ -1,6 +1,7 @@
 import { gongLabel, hexSvg, pad2 } from '../engine.js';
 import { allHex, getHex } from '../corpus.js';
 import { firstReading, lessonHref } from '../reading.js';
+import { comparisons, comparisonById, comparisonHref } from '../comparisons.js';
 import { wheelSVG } from '../wheel.js';
 import { showToast } from '../app.js';
 
@@ -28,12 +29,21 @@ function positionName(last) {
 }
 
 function lessonBlock(Store, due) {
-  const { last, review } = Store.get().lesson;
+  const { lesson: { last }, comparisonReviews, readLines } = Store.get();
   const { num, pos } = last || firstReading;
-  const count = Object.keys(Store.get().readLines).length;
-  const message = review
-    ? `上次${review.correct ? '答对' : '答错'} · ${due.comparison ? '对读卡已到期' : '下次复习 ' + reviewTime(review.next)}`
-    : '同写「曳其輪」，两处的判断有何不同？';
+  const count = Object.keys(readLines).length;
+  const lessons = comparisons.map(course => {
+    const review = comparisonReviews[course.id];
+    const ready = due.comparisons.includes(course.id);
+    const names = course.sides.map(positionName).join('、');
+    const message = review ? `上次${review.correct ? '答对' : '答错'} · ${ready ? '已到期' : '下次 ' + reviewTime(review.next)}` : names;
+    return `<li>
+      <div><a href="${comparisonHref(course.id)}" class="ledger-course">${course.name} <span>· ${course.hook}</span></a>
+        <p>${message}</p></div>
+      <a class="ledger-quiz${ready ? ' is-due' : ''}" href="${comparisonHref(course.id, true)}"
+        aria-label="${ready ? '复习' : '回忆'}${course.name}">${ready ? '复习' : '回忆'} →</a>
+    </li>`;
+  }).join('');
   return `<section class="ledger-lesson" aria-label="研读足迹与同句对读">
     <div class="ledger-row">
       <div><h2>逐爻研读</h2><p>${count ? `已读 ${count} / 384 爻 · 上次读到${positionName(last)}` : '从初爻读起，点卦画切换爻位。'}</p></div>
@@ -41,12 +51,9 @@ function lessonBlock(Store, due) {
         <a class="btn" href="${lessonHref(num, pos)}">${last ? '续读' + positionName(last) : '开始研读'}</a>
       </div>
     </div>
-    <div class="ledger-row">
-      <div><h2>同句对读 · 既济与未济</h2><p>${message}</p></div>
-      <div class="ledger-lesson__actions">
-        <a class="btn" href="#/compare">读两处曳轮</a>
-        <a class="btn${due.comparison ? ' btn--seal' : ''}" href="#/compare/quiz">${due.comparison ? '复习对读卡' : '辨一辨'}</a>
-      </div>
+    <div class="ledger-courses">
+      <h2>同句对读</h2>
+      <ul>${lessons}</ul>
     </div>
   </section>`;
 }
@@ -58,8 +65,8 @@ function reviewLink(due) {
     link.removeAttribute('href');
     link.textContent = '当前待复习';
   } else {
-    link.href = due.cards.length ? '#/lu/review' : '#/compare/quiz';
-    const parts = [due.cards.length && `卦卡 ${due.cards.length}`, due.comparison && '对读 1'].filter(Boolean);
+    link.href = due.cards.length ? '#/lu/review' : comparisonHref(due.comparisons[0], true);
+    const parts = [due.cards.length && `卦卡 ${due.cards.length}`, due.comparisons.length && `对读 ${due.comparisons.length}`].filter(Boolean);
     link.textContent = '待复习 · ' + parts.join(' / ') + ' →';
     link.setAttribute('aria-label', `待复习 ${due.total} 张，${parts.join('，')}，开始复习`);
   }
@@ -302,10 +309,11 @@ function wireLu(Store, due) {
       flash.classList.add('is-empty');
       const nextAt = Math.min(...Object.entries(Store.get().cards)
         .filter(([, card]) => !card.paused).map(([, card]) => card.next));
-      if (Store.dueSummary().comparison) {
-        nameEl.textContent = '还有一张对读卡';
-        qaEl.textContent = '试着回忆既济与未济的两处「曳其輪」。';
-        btns.innerHTML = '<a class="btn btn--seal" href="#/compare/quiz">复习对读卡 →</a>';
+      const course = comparisonById(Store.dueSummary().comparisons[0]);
+      if (course) {
+        nameEl.textContent = '对读卡 · ' + course.name;
+        qaEl.textContent = course.quiz.question;
+        btns.innerHTML = `<a class="btn btn--seal" href="${comparisonHref(course.id, true)}">复习对读卡 →</a>`;
         return;
       }
       nameEl.textContent = '暂无到期卦卡';
@@ -405,7 +413,7 @@ function openImport(Store, text, filename) {
     alert('无法读取这个备份。请选择从易象导出的 JSON 文件。本机档案未变更。');
     return;
   }
-  const names = { last: '续读', readLines: '读过的爻', progress: '自评', notes: '札记', lineNotes: '爻注', collected: '盖印', excerpts: '摘录', cards: '复习卡' };
+  const names = { last: '续读', readLines: '读过的爻', progress: '自评', notes: '札记', lineNotes: '爻注', collected: '盖印', excerpts: '摘录', cards: '复习卡合计', comparisons: '其中对读卡' };
   const { local, incoming, merged, conflicts } = preview;
   const value = (summary, k) => k === 'last' ? positionName(summary.last) : summary[k];
   const places = conflicts.slice(0, 4).map(key => {
