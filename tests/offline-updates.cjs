@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { startSite } = require('./site-fixture.cjs');
 
-test('全书研读 → 下载中断 → 四课 → 回退 → 再升级，保留批注、注家和四课的独立复习', { timeout: 90000 }, async t => {
+test('对读四课 → 下载中断 → 入门六课 → 回退 → 再升级，保留学习步骤、批注、注家与原有排期', { timeout: 90000 }, async t => {
   const {config, ctx, root, close} = await startSite();
   t.after(close);
   config.version = 'previous';
@@ -20,7 +20,7 @@ test('全书研读 → 下载中断 → 四课 → 回退 → 再升级，保留
   await page.locator('[data-write]').click();
   await page.locator('#lessonNote textarea').fill('旧版初九批注');
   await page.goto(root + '#/compare/quiz');
-  await page.locator('[data-answer="64"]').click();
+  await page.locator('[data-answer="64:2"]').click();
   await page.locator('.recall button.jade').click();
   await page.locator('.recall a').click();
   await page.locator('.ledger-lesson').waitFor();
@@ -92,13 +92,19 @@ test('全书研读 → 下载中断 → 四课 → 回退 → 再升级，保留
       added = await page.evaluate(async () => (await import('./js/store.js')).get().comparisonReviews);
       assert.equal(Object.keys(added).length,4);
       assert.deepEqual(added.wheel,initial.wheel);
+      await page.goto(root+'#/learn/yin-yang');
+      await page.locator('[data-shortcut]').click();
+      await page.locator('[data-shortcut]').click();
+      await page.locator('.learn-next a').click();
+      await page.locator('[data-do="line-1"]').click();
+      await page.locator('[data-unit=trigrams][data-step="1"]').waitFor();
     }
     if (rev === 'test-rollback') {
       await page.goto(root+'#/gua/1/2');
       assert.equal(await page.locator('#li-1 .li__note').textContent(),'新版九二批注');
       // 回退到上一版，重新答曳轮。新版本必须只更新这一课。
       await page.goto(root+'#/compare/quiz');
-      await page.locator('[data-answer="63"]').click();
+      await page.locator('[data-answer="63:1"]').click();
       await page.locator('.recall button.jade').click();
       await page.locator('.recall a').waitFor();
       quizTime = await page.evaluate(async () => (await import('./js/store.js')).get().lesson.review.next);
@@ -109,6 +115,10 @@ test('全书研读 → 下载中断 → 四课 → 回退 → 再升级，保留
       assert.equal(restored.wheel.next,quizTime);
       assert.equal(restored.wheel.correct,false);
       for (const id of ['dragon','gates','roots']) assert.deepEqual(restored[id], added[id]);
+      await page.goto(root+'#/learn');
+      await page.locator('[data-unit=trigrams][data-step="1"]').waitFor();
+      assert.match(await page.locator('.learn-heading').innerText(),/已完成 1/);
+      assert.match(await page.locator('.learn-caption').innerText(),/离/);
       await page.goto(root+'#/lesson');
       await page.locator('.folio[data-num="1"][data-pos="2"]').waitFor();
       assert.equal(await page.locator('[data-school][aria-pressed=true]').innerText(),'朱熹');

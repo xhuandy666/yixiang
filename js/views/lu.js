@@ -1,5 +1,6 @@
 import { gongLabel, hexSvg, pad2 } from '../engine.js';
 import { allHex, getHex } from '../corpus.js';
+import { learningCounts, lessons, resumeLearning, studyHref } from '../learn.js';
 import { firstReading, lessonHref } from '../reading.js';
 import { comparisons, comparisonById, comparisonHref } from '../comparisons.js';
 import { wheelSVG } from '../wheel.js';
@@ -29,10 +30,13 @@ function positionName(last) {
 }
 
 function lessonBlock(Store, due) {
-  const { lesson: { last }, comparisonReviews, readLines } = Store.get();
+  const { lesson: { last }, comparisonReviews, readLines, learning } = Store.get();
+  const done = learningCounts(learning);
+  const resume = resumeLearning(learning);
+  const target = lessons.find(item => item.id === resume);
   const { num, pos } = last || firstReading;
   const count = Object.keys(readLines).length;
-  const lessons = comparisons.map(course => {
+  const comparisonItems = comparisons.map(course => {
     const review = comparisonReviews[course.id];
     const ready = due.comparisons.includes(course.id);
     const names = course.sides.map(positionName).join('、');
@@ -51,9 +55,15 @@ function lessonBlock(Store, due) {
         <a class="btn" href="${lessonHref(num, pos)}">${last ? '续读' + positionName(last) : '开始研读'}</a>
       </div>
     </div>
+    <div class="ledger-row ledger-learn">
+      <div><h2>学易入门</h2><p>${learning.last ? `已完成 ${done.lessons} / 6 课 · 已练 ${done.practice} / 64 卦` : '从一根爻开始，自己画出第一卦。'}</p></div>
+      <div class="ledger-lesson__actions">
+        <a class="btn" href="${studyHref(resume)}">${!learning.last ? '从阴阳学起' : target ? '继续学' + target.name : resume === 'practice' ? '六十四卦实练' : '继续实练'}</a>
+      </div>
+    </div>
     <div class="ledger-courses">
       <h2>同句对读</h2>
-      <ul>${lessons}</ul>
+      <ul>${comparisonItems}</ul>
     </div>
   </section>`;
 }
@@ -413,9 +423,13 @@ function openImport(Store, text, filename) {
     alert('无法读取这个备份。请选择从易象导出的 JSON 文件。本机档案未变更。');
     return;
   }
-  const names = { last: '续读', readLines: '读过的爻', progress: '自评', notes: '札记', lineNotes: '爻注', collected: '盖印', excerpts: '摘录', cards: '复习卡合计', comparisons: '其中对读卡' };
+  const names = { last: '续读', learning: '入门 / 实练', readLines: '读过的爻', progress: '自评', notes: '札记', lineNotes: '爻注', collected: '盖印', excerpts: '摘录', cards: '复习卡合计', comparisons: '其中对读卡' };
   const { local, incoming, merged, conflicts } = preview;
-  const value = (summary, k) => k === 'last' ? positionName(summary.last) : summary[k];
+  const value = (summary, k) => {
+    if (k === 'last') return positionName(summary.last);
+    if (k === 'learning') return `${summary.learning.lessons}课 / ${summary.learning.practice}卦`;
+    return summary[k];
+  };
   const places = conflicts.slice(0, 4).map(key => {
     const [n, idx] = key.split(':');
     const h = getHex(n);

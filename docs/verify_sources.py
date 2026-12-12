@@ -118,8 +118,20 @@ def verify(folder):
         rows = lines(book, int(num))
         if not 1 <= start <= end <= len(rows) or phrase not in quote_text(''.join(rows[start-1:end])):
             raise ValueError(f'释义或异文「{key}」在 {book} {position} 未找到依据')
+    lessons = (ROOT / 'js/learn.js').read_text(encoding='utf-8')
+    sources = json.JSONDecoder().raw_decode(lessons.split('const learningSources = ', 1)[1])[0]
+    if set(sources) != {'yin-yang', 'trigrams', 'combine', 'positions', 'change'}:
+        raise ValueError('入门课程短引索引缺失')
+    for key, (title, position, phrase) in sources.items():
+        num, span = position.split(':')
+        start, end = map(int, span.split('-'))
+        rows = lines('KR1a0001', int(num))
+        if ({'066': '系辞下', '067': '说卦'}.get(num) != title or
+                not 1 <= start <= end <= len(rows) or
+                clean(''.join(rows[start-1:end])) != phrase):
+            raise ValueError(f'入门课 {key} 的《{title}》短引与 {position} 不符')
     print(f'底本比对通过 · {len(records)} 卦 · 384 爻 · 用九用六 · {sections} 段经传 · '
-          f'{total} 条注疏 · {len(refs)} 处释义及异文依据')
+          f'{total} 条注疏 · {len(refs)} 处释义及异文依据 · {len(sources)} 处入门短引')
 
 
 if __name__ == '__main__':

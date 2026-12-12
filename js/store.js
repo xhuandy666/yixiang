@@ -4,6 +4,7 @@
    ============================================================================= */
 
 import { isHexNumber, isLineNumber } from './reading.js';
+import { newLearning, validLearning, validPage, mergeLearning, learningCounts } from './learn.js';
 import { comparisonById, comparisons, lineId } from './comparisons.js';
 
 const KEY = 'yixiang.v1';
@@ -26,6 +27,7 @@ const BLANK = () => ({
   explicitCards: true,      // 旧版按掌握程度隐式加入卦卡，新版由读者自己选择
   lesson: { last: null, review: null },   // review 仅镜像曳轮，供上一版回退时读取
   comparisonReviews: {},                 // 课号 → { at, next, correct, answer? }
+  learning: newLearning(),   // 入门六课及六十四卦实练，独立于爻位批注和自评
   readLines: {},             // 卦号:爻索引 → { at, school? }，只记阅读足迹
   collected: [],            // [num]
   excerpts: [],             // 爻辞摘录，键为 num:idx
@@ -47,6 +49,7 @@ function read() {
     const data = { ...BLANK(), ...parsed };
     if (!record(data.lesson)) data.lesson = BLANK().lesson;
     if (!validLast(data.lesson.last)) data.lesson.last = null;
+    if (!validLearning(data.learning)) data.learning = newLearning();
     restoreReviews(data);
     if (!validReadLines(data.readLines)) data.readLines = {};
     restorePosition(data);
@@ -212,6 +215,20 @@ export function toggleCollected(num) {
   if (persist()) return next;
   s.collected = previous;
   return null;
+}
+
+/* ---------- 入门课程 ---------- */
+export function saveLearning(id, page) {
+  if (!page) return false;
+  const data = latest(), previous = data.learning;
+  const next = { value:page.value, step:page.step, passed:page.passed, at:Date.now() };
+  if (!validPage(id, next)) return false;
+  // 多个窗口分别做不同课程时保留其他页。重做一课仍保留完成记录。
+  next.passed ||= Boolean(previous.pages[id]?.passed);
+  data.learning = { last:id, pages:{ ...previous.pages, [id]:next } };
+  if (persist()) return true;
+  data.learning = previous;
+  return false;
 }
 
 /* ---------- 逐爻研读与同句对读 ---------- */
@@ -407,7 +424,7 @@ function validateBackup(json) {
   if ('data' in parsed && (parsed.app !== 'yixiang' || parsed.version !== 1)) invalid();
   const payload = 'data' in parsed ? parsed.data : parsed;
   if (!record(payload) || (payload.version !== undefined && payload.version !== 1)) invalid();
-  if (!['progress', 'notes', 'lineNotes', 'collected', 'excerpts', 'cards', 'lesson', 'readLines', 'comparisonReviews'].some(k => k in payload)) invalid();
+  if (!['progress', 'notes', 'lineNotes', 'collected', 'excerpts', 'cards', 'lesson', 'readLines', 'comparisonReviews', 'learning'].some(k => k in payload)) invalid();
   const next = BLANK();
   for (const field of Object.keys(next)) if (field in payload) next[field] = payload[field];
   for (const field of ['progress', 'notes', 'lineNotes', 'cards']) {
@@ -442,6 +459,7 @@ function validateBackup(json) {
   if (next.lastVisit !== null && (!record(next.lastVisit) || !isHexNumber(next.lastVisit.num) || !timestamp(next.lastVisit.at))) invalid();
   if (!record(next.lesson) || !validLast(next.lesson.last)
     || (next.lesson.review !== null && !validReview('wheel', next.lesson.review))) invalid();
+  if (!validLearning(next.learning)) invalid();
   if (!record(next.comparisonReviews)
     || Object.entries(next.comparisonReviews).some(([id, review]) => !validReview(id, review))) invalid();
   if (typeof next.explicitCards !== 'boolean' || !validReadLines(next.readLines)) invalid();
@@ -488,6 +506,7 @@ function combine(local, incoming) {
   const newer = (a, b, time = 'at') => (b?.[time] ?? -1) > (a?.[time] ?? -1) ? b : a;
   merged.lastVisit = newer(local.lastVisit, incoming.lastVisit);
   merged.visited = merged.visited.slice(0, 12);
+  merged.learning = mergeLearning(local.learning, incoming.learning);
   merged.comparisonReviews = { ...local.comparisonReviews };
   for (const [id, review] of Object.entries(incoming.comparisonReviews)) {
     merged.comparisonReviews[id] = newer(local.comparisonReviews[id], review);
@@ -513,6 +532,7 @@ export function previewImport(json) {
   const local = latest();
   const { merged, conflicts } = combine(local, incoming);
   const summary = data => ({
+    learning:learningCounts(data.learning),
     last: data.lesson.last,
     readLines: Object.keys(data.readLines).length,
     progress: Object.values(data.progress).filter(level => level !== 'none').length,

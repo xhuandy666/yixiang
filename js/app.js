@@ -1,12 +1,14 @@
 /* =============================================================================
    易象 · 应用外壳
    hash 路由 + 全局状态 + 主题 + 伴读浮层 + 印章动效
-   路由：#/   #/atlas/:view   #/gua/:num   #/lesson/:num/:pos   #/compare   #/transform/:num/:mode
+   路由：#/   #/atlas/:view   #/learn/:unit   #/gua/:num   #/lesson/:num/:pos   #/compare   #/transform/:num/:mode
    ============================================================================= */
 
 import * as Store from './store.js';
 import { loadCorpus, allHex, getHex } from './corpus.js';
 import { GLOSSARY, pad2 } from './engine.js';
+import { resolveLearning, studyHref } from './learn.js';
+import { renderLearning } from './views/learn.js';
 import { lessonHref, resolveLesson } from './reading.js';
 import { wireCmdk } from './cmdk.js';
 import { setSound, play } from './sound.js';
@@ -25,6 +27,7 @@ import renderTransform from './views/transform.js';
 
 const NAV = [
   { key: 'atlas', label: '图谱', hash: '#/atlas' },
+  { key: 'learn', label: '入门', hash: '#/learn' },
   { key: 'lesson', label: '研读', hash: '#/lesson' },
   { key: 'bian', label: '推演', hash: '#/bian' },
   { key: 'lu', label: '研习录', hash: '#/lu' },
@@ -247,6 +250,7 @@ function shellHTML() {
       <span class="brand__name">易象</span>
       <span class="brand__latin">Yi Xiang</span>
     </a>
+    <a class="rail-learn" href="#/learn" data-nav="learn">入门</a>
     <button type="button" class="rail__menu" aria-controls="siteNav" aria-expanded="false">目录</button>
     <nav class="rail__nav" id="siteNav" aria-label="主导航">
       ${NAV.map(n => `<a class="navlink" href="${n.hash}" data-nav="${n.key}">${n.label}</a>`).join('')}
@@ -389,6 +393,12 @@ async function route() {
         const num = parseInt(arg, 10);
         const r = renderHex({ num, Store });
         html = r.html; after = r.after;
+        break;
+      }
+      case 'learn': {
+        const id = resolveLearning(path, Store.get().learning);
+        if (id && location.hash !== studyHref(id)) history.replaceState(history.state, '', studyHref(id));
+        ({ html, after } = renderLearning({ Store, id }));
         break;
       }
       case 'lesson': {

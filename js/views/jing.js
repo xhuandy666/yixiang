@@ -72,6 +72,7 @@ export default function renderJing() {
       <h1 class="masthead__title">八经卦基石</h1>
       <p class="masthead__sub">三爻组成一个经卦。下卦和上卦各有八种选法，叠起来便是六十四卦。以乾为例，上、下各有八卦含乾，乾上乾下只计一次，所以有 8 ＋ 8 − 1 ＝ 15 卦含乾。</p>
       <div class="masthead__meta">
+        <a class="source-link" href="#/learn/trigrams">跟着画八卦 →</a>
         <span>先天次序　乾一 兑二 离三 震四 巽五 坎六 艮七 坤八</span>
       </div>
     </header>
