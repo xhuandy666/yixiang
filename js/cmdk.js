@@ -1,4 +1,4 @@
-/* 全站检索沿用星图索引；直接命中爻辞时跳到对应的爻卡。 */
+/* 全站检索沿用星图索引；按卦名打开全卦，按爻辞直接研读。 */
 import { searchCorpus } from './corpus.js';
 
 export function wireCmdk() {
@@ -44,7 +44,7 @@ export function wireCmdk() {
     if (!q) results = results.slice(0, 8);
     status.textContent = !q ? '试试「水火」「乾九二」或「曳其轮」' : results.length
       ? `找到 ${results.length} 条结果` : '未找到匹配内容。试试卦号、卦名、拼音或一句爻辞。';
-    list.replaceChildren(...results.map(({ hex, label, excerpt }, i) => {
+    list.replaceChildren(...results.map(({ hex, label, excerpt, lineIndex }, i) => {
       const item = document.createElement('li');
       item.className = 'cmdk__item';
       item.id = 'cmdk-result-' + i;
@@ -52,7 +52,7 @@ export function wireCmdk() {
       item.dataset.index = i;
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', 'false');
-      const parts = { num: hex.slug, name: hex.full, meta: label, theme: excerpt };
+      const parts = { num: hex.slug, name: hex.full, meta: lineIndex === null ? label : label + ' · 研读', theme: excerpt };
       for (const [part, text] of Object.entries(parts)) {
         const el = document.createElement('span');
         el.className = 'cmdk__' + part;
@@ -95,8 +95,9 @@ export function wireCmdk() {
       return;
     }
     // 同一路由不会触发 hashchange，重选时仍要回到相应位置。
-    const target = document.getElementById(hit.lineIndex === null ? 'stage' : 'li-' + hit.lineIndex);
-    target?.scrollIntoView({ block: hit.lineIndex === null ? 'start' : 'center' });
+    const extra = hit.href.endsWith('/extra');
+    const target = document.getElementById(extra ? 'li-extra' : 'stage');
+    target?.scrollIntoView({ block: extra ? 'center' : 'start' });
     target?.focus({ preventScroll: true });
   }
 

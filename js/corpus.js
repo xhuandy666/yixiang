@@ -1,4 +1,5 @@
 /* 文本来自本地语料，卦位与爻位关系由引擎补全。 */
+import { lessonHref } from './reading.js';
 import { HEX_BY_NUM, TRIGRAMS, lineTitle, lineFacts, cuoHex, zongHex, huHex,
   bianHex, isDangWei, isZhong } from './engine.js';
 
@@ -83,7 +84,7 @@ const TITLES = { gua: '卦辞', xiang: '大象', tuan: '彖传', xu: '序卦', z
 let searchIndex;
 function indexHex(hex) {
   const passages = Object.entries(TITLES).map(([field, label]) => [label, hex.text[field]]);
-  if (hex.extra) passages.push(['附辞', hex.extra.title], ['小象', hex.extra.xiang]);
+
   return {
     hex, pinyin: plainPinyin(hex.pinyin), full: fold(hex.full),
     tags: [hex.theme, ...hex.tags, ...hex.idioms].map(fold),
@@ -97,9 +98,9 @@ function trigram(ch) {
 }
 
 function result(hex, rank, label, excerpt, lineIndex = null) {
-  const suffix = lineIndex === null ? '' : '/' + (lineIndex + 1);
   return {
-    hex, rank, lineIndex, href: '#/gua/' + hex.num + suffix,
+    hex, rank, lineIndex,
+    href: lineIndex === null ? '#/gua/' + hex.num : lessonHref(hex.num, lineIndex + 1),
     label: label || `${hex.upper.name}${hex.upper.nature}上 · ${hex.lower.name}${hex.lower.nature}下`,
     excerpt: excerpt || hex.theme,
   };
@@ -138,6 +139,16 @@ export function searchCorpus(query) {
     if (isPinyin && pinyin.includes(py)) {
       hits.push(result(hex, py === pinyin ? 1 : 4, hex.pinyin));
       continue;
+    }
+    if (hex.extra && key.length >= 2) {
+      const heading = hex.extra.title.split('：')[0];
+      const named = [heading, hex.name + heading, hex.name + '卦' + heading, full + heading].includes(key);
+      const text = [hex.extra.title, hex.extra.xiang].find(phrase => fold(phrase).includes(key));
+      if (named || text) {
+        hits.push({ ...result(hex, named ? 0 : 3, heading + ' · 附辞', text || hex.extra.title),
+          href: `#/gua/${hex.num}/extra` });
+        if (named) continue;
+      }
     }
     if (title) {
       const prefix = title[1].replace(/卦$/, '');

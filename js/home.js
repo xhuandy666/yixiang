@@ -1,12 +1,14 @@
 /* 扉页只呈现太极与先天八卦。查卦、选卦由下方图谱负责。 */
 import { TRIGRAMS, trigramSvg } from './engine.js';
 import { getHex } from './corpus.js';
+import { firstReading, lessonHref } from './reading.js';
 
 // 乾南在上，由南向西顺时针，初爻在内。卦位固定，仅鱼与流光在动。
 const directions = [...'乾巽坎艮坤震离兑'];
 export function homeHTML(Store) {
   const last = Store.get().lesson?.last;
-  const h = last && getHex(last.num);
+  const { num, pos } = last || firstReading;
+  const h = getHex(num);
   const lesson = last ? `续读${h.name} · ${h.lines[last.pos-1].title}` : '开始研读';
   const signs = directions.map((name, i) => {
     const { bits } = TRIGRAMS.find(t => t.name === name);
@@ -22,7 +24,7 @@ export function homeHTML(Store) {
     <h1 id="homeTitle">易经研习馆</h1>
     <p>读卦爻辞，看阴阳流转，亲手推演六十四卦。</p>
     <div class="home-links">
-      <a class="home-read" href="${last ? '#/lesson/'+last.num+'/'+last.pos : '#/lesson/63/1'}">${lesson}<span aria-hidden="true">→</span></a>
+      <a class="home-read" href="${lessonHref(num, pos)}">${lesson}<span aria-hidden="true">→</span></a>
       <a href="#/atlas">浏览六十四卦<span aria-hidden="true">↓</span></a>
     </div>
   </section>`;

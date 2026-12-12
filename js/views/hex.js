@@ -3,7 +3,9 @@
    ============================================================================= */
 
 import { getHex } from '../corpus.js';
+import { lessonHref } from '../reading.js';
 import { variantHTML } from '../sources.js';
+import { studyControls, wireStudy } from './study.js';
 import {
   SOURCE_LINES, hexSvg, hexDom, trigramSvg, annotate, lineTitle, gongLabel, pad2,
   isDangWei, isZhong, isYing, isShi, isYingPos, changeLine, HEX_BY_BITS, xianCoords,
@@ -58,7 +60,6 @@ export default function renderHex({ num, Store }) {
   S.num = num;
   S.mode = 'full';
   Store.touch(num);
-  const lv = Store.levelOf(num);
   const collected = Store.isCollected(num);
 
   const html = `
@@ -91,7 +92,7 @@ export default function renderHex({ num, Store }) {
 
     <div class="gua-grid">
       <aside class="gua-stage" aria-label="六爻交互画布">
-        ${stageHTML(h, Store, lv)}
+        ${stageHTML(h, Store)}
       </aside>
 
       <div class="reader">
@@ -111,13 +112,16 @@ export default function renderHex({ num, Store }) {
               data-seal="${num}" aria-pressed="${collected}"
               aria-label="${collected ? '撤下印章' : '盖上印章，收入研习录'}">${h.name}</button>
           </div>
-          ${[63,64].includes(num)?`<div class="pilot-shortcuts"><a href="#/lesson/${num}/${num===63?1:2}">逐爻研读 →</a><a href="#/compare">同句对读 · 曳其輪</a></div>`:''}
+          <div class="reading-shortcuts">
+            <a href="${lessonHref(num)}">从${h.lines[0].title}研读 →</a>
+            ${num === 63 || num === 64 ? '<a href="#/compare">同句对读 · 曳其輪</a>' : ''}
+          </div>
         </header>
         <section class="sec" id="sec-xiang">${xiangHTML(h)}</section>
         <section class="sec" id="sec-ci">${ciHTML(h)}</section>
         <section class="sec" id="sec-yao">${yaoHTML(h, Store)}</section>
         <section class="sec" id="sec-bian">${bianHTML(h)}</section>
-        <section class="sec" id="sec-ji">${jiHTML(h, Store, lv)}</section>
+        <section class="sec" id="sec-ji">${jiHTML(h, Store)}</section>
       </div>
     </div>
   </div>`;
@@ -126,7 +130,7 @@ export default function renderHex({ num, Store }) {
 }
 
 /* ---------- 左：画布 ---------- */
-function stageHTML(h, Store, lv) {
+function stageHTML(h, Store) {
   return `
     <div class="canvas" id="canvas" data-tri="${h.upper.name}" data-tri-low="${h.lower.name}">
       <div class="canvas__scene" id="scene">${sceneSVG(h)}</div>
@@ -365,6 +369,7 @@ function yaoHTML(h, Store) {
         ${h.num === 64 && i === 1 ? '<a class="source-note" href="#/gua/63/1">对读既济初九 · 曳其輪，濡其尾，无咎 →</a>' : ''}
         ${note ? `<p class="li__note" data-note="${i}">${note.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : ''}
         <div class="li__tools">
+          <a class="line-read" href="${lessonHref(h.num, i + 1)}" aria-label="研读${h.name}${L.title}">研读此爻 →</a>
           <button class="btn btn--quiet" type="button" data-line-note="${i}">${note ? '修改批注' : '记一笔'}</button>
           <button class="btn btn--quiet" type="button" data-excerpt="${i}" aria-pressed="${excerpted}">${excerpted ? '已摘录' : '摘录爻辞'}</button>
         </div>
@@ -372,7 +377,7 @@ function yaoHTML(h, Store) {
   }
 
   const extra = h.extra ? `
-    <article class="li" data-li="extra">
+    <article class="li" data-li="extra" id="li-extra" tabindex="-1">
       <header class="li__head">
         <span class="li__title">${h.extra.title.split('：')[0]}</span>
         <span class="li__facts"><span class="tag tag--cin">通变</span></span>
@@ -414,7 +419,7 @@ function bianHTML(h) {
   `;
 }
 
-function jiHTML(h, Store, lv) {
+function jiHTML(h, Store) {
   const note = Store.noteOf(h.num);
   return `
     <div class="sec__head">
@@ -430,12 +435,7 @@ function jiHTML(h, Store, lv) {
         <span class="st" id="noteSt">已保存</span>
       </div>
     </div>
-    <div style="margin-top:22px">
-      <p class="notepad__tip" style="margin-bottom:8px">掌握程度</p>
-      <div class="levelrow" id="levelrow">
-        ${Store.LEVELS.map(L => `<button type="button" data-level="${L.key}" class="${lv === L.key ? 'is-on' : ''}">${L.label}</button>`).join('')}
-      </div>
-    </div>
+    ${studyControls(h, Store)}
   `;
 }
 
@@ -844,13 +844,7 @@ function wire(h, Store) {
     });
   }
 
-  /* --- 掌握度 --- */
-  document.getElementById('levelrow')?.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-level]');
-    if (!b) return;
-    Store.setLevel(h.num, b.dataset.level);
-    document.querySelectorAll('#levelrow button').forEach(x => x.classList.toggle('is-on', x === b));
-  });
+  wireStudy(document.querySelector('#sec-ji'), h, Store);
 
   /* --- 章节高亮 --- */
   const nav = document.getElementById('readnav');

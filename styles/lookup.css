@@ -57,9 +57,13 @@ html:has(.cmdk:not([hidden]), .archive-preview[open]) { overflow: hidden; }
 }
 .sheet--ledger .lu-stat__k { letter-spacing: .04em; }
 .sheet--ledger .btn { min-height: 44px; }
+.sheet--ledger .flash__btns .btn { font-size: 14px; }
+[data-theme="night"] .sheet--ledger .btn--seal { background: #a33322; border-color: #c66c57; color: #fffbf2; }
+[data-theme="night"] .sheet--ledger .btn--seal:hover { background: #b33c2a; }
 .sheet--ledger .noteitem__x { flex: 1; min-width: 0; }
 .sheet--ledger .databox__note { margin-top: 10px; line-height: 1.8; }
-.ledger-lesson {
+#reviewJump[href] {color:var(--cin);text-decoration:underline;text-underline-offset:4px}
+.ledger-row {
   display: flex;
   align-items: center;
   gap: 12px 24px;
@@ -109,4 +113,4 @@ html:has(.cmdk:not([hidden]), .archive-preview[open]) { overflow: hidden; }
   font: 16px var(--serif);
 }
 .ledger-excerpt { margin-left: auto; color: var(--ink-soft); }
-.sheet--ledger [data-act="recover"] { margin-top: 8px; }
+.sheet--ledger :is([data-act="recover"],[data-act="before-reading"]) { margin-top: 8px; }

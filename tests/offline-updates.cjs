@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { startSite } = require('./site-fixture.cjs');
 
-test('旧版本 → 下载中断 → 新版本 → 回退；三次保留离线批注', { timeout: 90000 }, async t => {
+test('试读版 → 下载中断 → 全书研读 → 回退 → 再升级，保留批注、注家与复习', { timeout: 90000 }, async t => {
   const {config, ctx, root, close} = await startSite();
   t.after(close);
   config.version = 'previous';
@@ -14,6 +14,18 @@ test('旧版本 → 下载中断 → 新版本 → 回退；三次保留离线�
   };
   await open();
   await page.locator('#noteBox').fill('升级前的坤卦笔记');
+  await page.locator('#levelrow [data-level=reading]').click();
+  await page.goto(root + '#/lesson/63/1');
+  await page.locator('[data-write]').click();
+  await page.locator('#lessonNote textarea').fill('旧版初九批注');
+  await page.goto(root + '#/compare/quiz');
+  await page.locator('[data-answer="64"]').click();
+  await page.locator('.recall button.jade').click();
+  await page.locator('.recall a').click();
+  await page.locator('.ledger-lesson').waitFor();
+  const quizTime = await page.evaluate(async () => (await import('./js/store.js')).get().lesson.review.next);
+  await page.goto(root + '#/gua/2');
+  await page.locator('#noteBox').waitFor();
   async function update() {
     return page.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;
@@ -43,7 +55,7 @@ test('旧版本 → 下载中断 → 新版本 → 回退；三次保留离线�
   assert.equal(await update(), 'redundant');
   await offlineRead('previous');
   config.fail = false;
-  for (const [version, rev] of [['site', 'test-B'], ['previous', 'test-rollback']]) {
+  for (const [version, rev] of [['site', 'test-B'], ['previous', 'test-rollback'], ['site', 'test-reinstall']]) {
     config.version = version;
     config.revision = rev;
     assert.equal(await update(), 'installed');
@@ -55,5 +67,32 @@ test('旧版本 → 下载中断 → 新版本 → 回退；三次保留离线�
       return names.length === 1 && names[0].endsWith(':' + revision);
     }, rev);
     await offlineRead(version);
+    await ctx.setOffline(true);
+    const progress = await page.evaluate(async () => {
+      const store = await import('./js/store.js');
+      return [store.lineNoteOf(63,0),store.get().lesson.review?.next,store.dueCount()];
+    });
+    assert.deepEqual(progress,['旧版初九批注',quizTime,1]);
+    if (rev === 'test-B') {
+      await page.goto(root+'#/lu');
+      await page.locator('[data-act=before-reading]').click();
+      assert.match(await page.locator('.archive-preview').innerText(), /既济初九/);
+      await page.locator('[data-import=cancel]').click();
+      await page.goto(root+'#/lesson/1/2');
+      await page.locator('[data-school="2"]').click();
+      await page.locator('[data-write]').click();
+      await page.locator('#lessonNote textarea').fill('新版九二批注');
+    }
+    if (rev === 'test-rollback') {
+      await page.goto(root+'#/gua/1/2');
+      assert.equal(await page.locator('#li-1 .li__note').textContent(),'新版九二批注');
+    }
+    if (rev === 'test-reinstall') {
+      await page.goto(root+'#/lesson');
+      await page.locator('.folio[data-num="1"][data-pos="2"]').waitFor();
+      assert.equal(await page.locator('[data-school][aria-pressed=true]').innerText(),'朱熹');
+      assert.equal(await page.locator('#lessonNote textarea').inputValue(),'新版九二批注');
+    }
+    await ctx.setOffline(false);
   }
 });

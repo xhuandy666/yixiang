@@ -1,6 +1,6 @@
 /* 首页引导与五种查卦方式。只挂载当前视图，切换时保留选中的卦。 */
 import { homeHTML, wireHome } from '../home.js';
-import { allHex, getHex, groupByGong, searchHex } from '../corpus.js';
+import { allHex, getHex, groupByGong, searchCorpus } from '../corpus.js';
 import { TRIGRAMS, hexDom, hexSvg, trigramSvg, XIAN_ORDER, pad2, gongLabel,
   HEX_BY_BITS, changeLine } from '../engine.js';
 import { trigramPickerHTML, wireTrigramPicker } from './jing.js';
@@ -182,7 +182,7 @@ function wheelSide(h) {
 }
 
 export default function renderAtlas({ Store }) {
-  const levels = Store.counts(), started = 64 - levels.none, due = Store.dueCount();
+  const started = Store.readingCount(), due = Store.dueSummary();
   return `
   <div class="atlas-home">
     ${homeHTML(Store)}
@@ -191,7 +191,7 @@ export default function renderAtlas({ Store }) {
         <h2 id="atlasTitle" tabindex="-1">六十四卦图谱</h2>
         <div class="atlas-stats">
           ${started ? `<a href="#/lu">已读 ${started} 卦</a>` : ''}
-          ${due ? `<a href="#/lu">${due} 张待复习</a>` : ''}
+          ${due.total ? `<a href="${due.cards.length ? '#/lu/review' : '#/compare/quiz'}">${due.total} 张待复习</a>` : ''}
         </div>
       </header>
       <div class="switch" role="tablist" aria-label="查卦方式" id="atlasSwitch">
@@ -374,7 +374,7 @@ export function wireAtlas({ Store, view }) {
     const filter = ['order', 'matrix'].includes(STATE.view) ? `
       <div class="atlas-filter">
         <input type="search" id="atlasFilter" placeholder="卦名、拼音或原句" aria-label="筛选本表">
-        <span role="status"></span>
+        <span role="status"></span><div class="atlas-reading"></div>
       </div>` : '';
     const method = help ? `<div class="atlas-method"><p class="atlas-note">${help}</p>${filter}</div>` : '';
     body.innerHTML = method + html;
@@ -406,7 +406,25 @@ export function wireAtlas({ Store, view }) {
   body.addEventListener('input', e => {
     if (e.target.id !== 'atlasFilter') return;
     const query = e.target.value.trim();
-    const matches = new Set(searchHex(query).map(h => h.num));
+    const hits = searchCorpus(query);
+    const matches = new Set(hits.map(hit => hit.hex.num));
+    const targets = hits.filter(hit => hit.lineIndex !== null || hit.href.endsWith('/extra'));
+    const reading = body.querySelector('.atlas-reading');
+    reading.replaceChildren();
+    for (const hit of targets.slice(0, 2)) {
+      const link = document.createElement('a');
+      link.href = hit.href;
+      link.textContent = (hit.lineIndex === null ? '查看' : '研读') + hit.hex.name + hit.label;
+      reading.append(link);
+    }
+    if (targets.length > 2) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.dataset.act = 'cmdk';
+      more.dataset.query = query;
+      more.textContent = '全部结果';
+      reading.append(more);
+    }
     for (const cell of body.querySelectorAll('.cell')) {
       const hit = matches.has(Number(cell.dataset.num));
       cell.classList.toggle('is-hit', !!query && hit);
@@ -414,6 +432,12 @@ export function wireAtlas({ Store, view }) {
     }
     body.querySelector('.atlas-filter [role="status"]').textContent = !query ? ''
       : matches.size ? `匹配 ${matches.size} 卦` : '未匹配，试试卦名或卦号';
+  });
+  body.addEventListener('keydown', e => {
+    if (e.target.id !== 'atlasFilter' || e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    const links = body.querySelectorAll('.atlas-reading a');
+    if (links.length === 1) links[0].click();
+    else if (links.length > 1) links[0].focus();
   });
   body.addEventListener('click', e => {
     const target = e.target.closest('.xx');

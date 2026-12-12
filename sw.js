@@ -1,6 +1,6 @@
 /* 发布静态文件有变动时，同时递增修订号。不同子目录的站点独立管理缓存。 */
 const prefix = 'yixiang:' + self.registration.scope + ':';
-const version = prefix + '2026-12-12.8';
+const version = prefix + '2026-12-12.12';
 const files = [
   'index.html', 'manifest.webmanifest', 'data/hexagrams.json',
   'assets/icon.svg', 'assets/icon-180.png', 'assets/icon-192.png', 'assets/icon-512.png',
@@ -9,8 +9,8 @@ const files = [
   'assets/seals/zhen.svg', 'assets/seals/fu.svg', 'assets/seals/jiu.svg',
   'styles/lookup.css', 'styles/sources.css', 'styles/lesson.css', 'styles/transform.css',
   'assets/reading.webp', 'assets/compare.webp', 'assets/atlas.webp', 'assets/moon.webp',
-  'js/home.js', 'styles/home.css', 'assets/home.webp', 'assets/taiji.webp',
-  'js/sources.js', 'js/views/lesson.js', 'js/views/transform.js',
+  'js/home.js', 'js/reading.js', 'styles/home.css', 'assets/home.webp', 'assets/taiji.webp',
+  'js/sources.js', 'js/views/lesson.js', 'js/views/study.js', 'js/views/transform.js',
   'js/yarrow.js', 'js/app.js', 'js/engine.js', 'js/corpus.js', 'js/store.js', 'js/wheel.js', 'js/cmdk.js', 'js/sound.js',
   'js/views/atlas.js', 'js/views/hex.js', 'js/views/jing.js',
   'js/views/bian.js', 'js/views/lu.js', 'js/views/guide.js',

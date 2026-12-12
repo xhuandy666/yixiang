@@ -550,7 +550,11 @@
   border-radius: 2px;
   padding-inline: 10px;
 }
-.atlas-filter input { width: 11em; }
+.atlas-filter input { width: 11em; max-width: 100%; }
+.atlas-reading:empty { display: none; }
+.atlas-reading { display: flex; gap: 0 16px; flex-wrap: wrap; }
+.atlas-reading :is(a,button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; color: var(--cin); }
+.atlas-reading :is(a,button):hover { text-decoration: underline; text-underline-offset: 4px; }
 .atlas-filter input::placeholder { color: var(--atlas-tint); }
 .atlas-index .cell.is-dim:is(:focus-visible,:hover) { opacity: 1; }
 .tri-picker {

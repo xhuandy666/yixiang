@@ -295,7 +295,8 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
     await page.locator('[data-line-note="1"]').click();
     await page.locator('.li__editor textarea').fill('核对卦号与爻位 <六二>');
     await page.locator('[data-excerpt="1"]').click();
-    await page.locator('[data-level=seen]').click();
+    await page.locator('#levelrow [data-level=seen]').click();
+    await page.locator('[data-review-card]').click();
     await go('#/lu');
     await page.locator('#flashName svg').waitFor();
     await page.locator('[data-flash=flip]').click();

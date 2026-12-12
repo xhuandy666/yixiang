@@ -1,5 +1,6 @@
 import { gongLabel, hexSvg, pad2 } from '../engine.js';
 import { allHex, getHex } from '../corpus.js';
+import { firstReading, lessonHref } from '../reading.js';
 import { wheelSVG } from '../wheel.js';
 import { showToast } from '../app.js';
 
@@ -20,26 +21,54 @@ function reviewTime(timestamp) {
   });
 }
 
-function lessonBlock(Store) {
+function positionName(last) {
+  if (!last) return '—';
+  const h = getHex(last.num);
+  return h.name + h.lines[last.pos - 1].title;
+}
+
+function lessonBlock(Store, due) {
   const { last, review } = Store.get().lesson;
-  const due = review && review.next <= Date.now();
-  const resume = last ? `${getHex(last.num).name}${getHex(last.num).lines[last.pos - 1].title}` : '';
+  const { num, pos } = last || firstReading;
+  const count = Object.keys(Store.get().readLines).length;
   const message = review
-    ? `上次${review.correct ? '答对' : '答错'} · ${due ? '对读卡已到期' : '下次复习 ' + reviewTime(review.next)}`
-    : last ? `上次读到${resume}，试试辨认两处「曳其輪」。` : '同一句「曳其輪」，在两卦里有何不同？';
-  return `<section class="ledger-lesson">
-    <div><h2>对读 · 既济与未济</h2><p>${message}</p></div>
-    <div class="ledger-lesson__actions">
-      <a class="btn" href="${last ? '#/lesson/' + last.num + '/' + last.pos : '#/lesson/63/1'}">${last ? '续读' + resume : '试读既济初九'}</a>
-      ${last || review ? `<a class="btn${due ? ' btn--seal' : ''}" href="#/compare/quiz">${due ? '复习对读卡' : '辨一辨'}</a>` : ''}
+    ? `上次${review.correct ? '答对' : '答错'} · ${due.comparison ? '对读卡已到期' : '下次复习 ' + reviewTime(review.next)}`
+    : '同写「曳其輪」，两处的判断有何不同？';
+  return `<section class="ledger-lesson" aria-label="研读足迹与同句对读">
+    <div class="ledger-row">
+      <div><h2>逐爻研读</h2><p>${count ? `已读 ${count} / 384 爻 · 上次读到${positionName(last)}` : '从初爻读起，点卦画切换爻位。'}</p></div>
+      <div class="ledger-lesson__actions">
+        <a class="btn" href="${lessonHref(num, pos)}">${last ? '续读' + positionName(last) : '开始研读'}</a>
+      </div>
+    </div>
+    <div class="ledger-row">
+      <div><h2>同句对读 · 既济与未济</h2><p>${message}</p></div>
+      <div class="ledger-lesson__actions">
+        <a class="btn" href="#/compare">读两处曳轮</a>
+        <a class="btn${due.comparison ? ' btn--seal' : ''}" href="#/compare/quiz">${due.comparison ? '复习对读卡' : '辨一辨'}</a>
+      </div>
     </div>
   </section>`;
+}
+
+function reviewLink(due) {
+  const link = document.getElementById('reviewJump');
+  link.removeAttribute('aria-label');
+  if (!due.total) {
+    link.removeAttribute('href');
+    link.textContent = '当前待复习';
+  } else {
+    link.href = due.cards.length ? '#/lu/review' : '#/compare/quiz';
+    const parts = [due.cards.length && `卦卡 ${due.cards.length}`, due.comparison && '对读 1'].filter(Boolean);
+    link.textContent = '待复习 · ' + parts.join(' / ') + ' →';
+    link.setAttribute('aria-label', `待复习 ${due.total} 张，${parts.join('，')}，开始复习`);
+  }
 }
 
 function noteItem(hex, text, line) {
   if (!text) return '';
   const snippet = text.replace(/\s+/g, ' ').trim();
-  return `<a class="noteitem" href="#/gua/${hex.num}${line ? '/' + (line.index + 1) : ''}">
+  return `<a class="noteitem" href="${line ? lessonHref(hex.num, line.index + 1) : '#/gua/' + hex.num}">
     <span class="noteitem__n">${pad2(hex.num)}</span>
     <span class="noteitem__t">${hex.name}${line ? ' · ' + line.title : ' · 札记'}</span>
     <span class="noteitem__x">${snippet.slice(0, 34).replace(/&/g, '&amp;').replace(/</g, '&lt;')}${snippet.length > 34 ? '…' : ''}</span>
@@ -49,12 +78,12 @@ function noteItem(hex, text, line) {
 export default function renderLu({ Store }) {
   const st = Store.stats();
   const levels = Store.counts();
-  const due = Store.dueCount();
+  const due = Store.dueSummary();
   const notes = Store.notesIndex();
   const collected = Store.get().collected;
   const excerpts = selectedLines(Store);
 
-  /* 档案可能被外部编辑或来自更早的版本，遇到未知的 level 值按「未开启」处理，
+  /* 档案可能被外部编辑或来自更早的版本，遇到未知的 level 值按「未自评」处理，
      不能让一个坏字段把整页打死。 */
   const levelOf = (n) => {
     const l = Store.levelOf(n);
@@ -68,7 +97,7 @@ export default function renderLu({ Store }) {
     levelOf,
     interactive: true,
     tooltip: (h, lv) => `第${h.num}卦 ${h.full} · ${labelOf(lv)}`,
-    ariaLabel: '你的星图：已研习的卦在先天圆图上点亮，点击星点可进入该卦',
+    ariaLabel: '你的星图：已自评的卦在先天圆图上点亮，点击星点可进入该卦',
   });
 
   const selected = getHex(Store.get().lastVisit?.num)?.num || 1;
@@ -102,16 +131,16 @@ export default function renderLu({ Store }) {
 
     <div class="lu-stats">
       <div class="lu-stat">
-        <div class="lu-stat__n" data-count="${64 - levels.none}"><span class="lu-stat__v">0</span><small>/ 64</small></div>
-        <div class="lu-stat__k">已开启</div>
+        <div class="lu-stat__n" data-count="${Store.readingCount()}"><span class="lu-stat__v">0</span><small>/ 64</small></div>
+        <div class="lu-stat__k">研读过的卦</div>
       </div>
       <div class="lu-stat">
         <div class="lu-stat__n" data-count="${levels.mastered}"><span class="lu-stat__v">0</span></div>
-        <div class="lu-stat__k">融会贯通</div>
+        <div class="lu-stat__k">自评融会贯通</div>
       </div>
       <div class="lu-stat">
-        <div class="lu-stat__n" data-count="${due}"><span class="lu-stat__v" id="dueCount">0</span><small>张</small></div>
-        <div class="lu-stat__k">当前待复习</div>
+        <div class="lu-stat__n" data-count="${due.total}"><span class="lu-stat__v" id="dueCount">0</span><small>张</small></div>
+        <div class="lu-stat__k"><a id="reviewJump" aria-label="当前待复习">当前待复习</a></div>
       </div>
       <div class="lu-stat">
         <div class="lu-stat__n" data-count="${st.days}"><span class="lu-stat__v">0</span><small>天</small></div>
@@ -119,12 +148,12 @@ export default function renderLu({ Store }) {
       </div>
     </div>
 
-    ${lessonBlock(Store)}
+    ${lessonBlock(Store, due)}
     <section class="heat">
       <div class="heat__head">
-        <h2 class="heat__title">你的星图</h2>
+        <h2 class="heat__title">掌握程度 · 已自评 ${64 - levels.none} 卦</h2>
         <div class="heat__legend">
-          <span><i class="starmap__key starmap__key--none"></i>未开启</span>
+          <span><i class="starmap__key starmap__key--none"></i>未自评</span>
           <span><i class="starmap__key starmap__key--seen"></i>初识</span>
           <span><i class="starmap__key starmap__key--reading"></i>精读</span>
           <span><i class="starmap__key starmap__key--mastered"></i>贯通</span>
@@ -142,7 +171,7 @@ export default function renderLu({ Store }) {
       <section class="lu-block">
         <h2 class="lu-block__title">观象识卦</h2>
         <p class="lu-block__sub">按上次回忆的难易程度安排复习</p>
-        <div class="flash" id="flash">
+        <div class="flash" id="flash" tabindex="-1">
           <div class="flash__name" id="flashName"></div>
           <div class="flash__qa" id="flashQA" aria-live="polite"></div>
           <div class="flash__btns" id="flashBtns">
@@ -165,7 +194,7 @@ export default function renderLu({ Store }) {
 
       ${excerpts.length ? `<section class="lu-block">
         <h2 class="lu-block__title">爻辞摘录</h2>
-        ${excerpts.map(({ hex, line }) => `<a class="noteitem" href="#/gua/${hex.num}/${line.index + 1}">
+        ${excerpts.map(({ hex, line }) => `<a class="noteitem" href="${lessonHref(hex.num, line.index + 1)}">
           <span class="noteitem__n">${pad2(hex.num)}</span><span class="noteitem__t">${hex.name} · ${line.title}</span>
           <span class="ledger-excerpt">${line.text}</span></a>`).join('')}
       </section>` : ''}
@@ -181,6 +210,7 @@ export default function renderLu({ Store }) {
             <button class="btn" type="button" data-act="import">导入备份</button>
           </div>
           ${Store.previousBackup() ? '<button class="btn" type="button" data-act="recover">查看上次导入前的档案</button>' : ''}
+          ${Store.upgradeBackup() ? '<button class="btn" type="button" data-act="before-reading">查看升级前的档案</button>' : ''}
           <p class="databox__note">
             JSON 可在换设备时恢复进度、笔记、摘录与复习卡。导入前可预览和合并，最近一次导入前的副本留在本机。
           </p>
@@ -193,7 +223,7 @@ export default function renderLu({ Store }) {
     </div>
   </div>`;
 
-  return { html, after: () => wireLu(Store) };
+  return { html, after: () => wireLu(Store, due) };
 }
 
 /* 读数从 0 计数上来。全站只有这一页有「仪表」性格，也只在这里保留一次计数。 */
@@ -219,8 +249,9 @@ function countUp() {
   requestAnimationFrame(frame);
 }
 
-function wireLu(Store) {
+function wireLu(Store, due) {
   countUp();
+  reviewLink(due);
 
   /* 你的星图：星点即链接 */
   const starmap = document.getElementById('starmap');
@@ -261,7 +292,7 @@ function wireLu(Store) {
   const nameEl = document.getElementById('flashName');
   const qaEl = document.getElementById('flashQA');
   const btns = document.getElementById('flashBtns');
-  let queue = Store.dueCards();
+  let queue = due.cards;
   let cur = null;
 
   function next() {
@@ -270,10 +301,16 @@ function wireLu(Store) {
     if (!cur) {
       flash.classList.add('is-empty');
       const nextAt = Math.min(...Object.entries(Store.get().cards)
-        .filter(([num]) => Store.levelOf(num) !== 'none').map(([, card]) => card.next));
-      nameEl.textContent = '暂无卦卡';
+        .filter(([, card]) => !card.paused).map(([, card]) => card.next));
+      if (Store.dueSummary().comparison) {
+        nameEl.textContent = '还有一张对读卡';
+        qaEl.textContent = '试着回忆既济与未济的两处「曳其輪」。';
+        btns.innerHTML = '<a class="btn btn--seal" href="#/compare/quiz">复习对读卡 →</a>';
+        return;
+      }
+      nameEl.textContent = '暂无到期卦卡';
       qaEl.textContent = Number.isFinite(nextAt) ? '下次复习 ' + reviewTime(nextAt)
-        : '在卦页的「札记」中选择「初识」或更高的掌握程度，即可加入复习。';
+        : '可在研读页或全卦页点「加入卦卡复习」。';
       btns.innerHTML = '<a class="btn" href="#/atlas">去图谱选一卦</a>';
       return;
     }
@@ -312,8 +349,10 @@ function wireLu(Store) {
         return;
       }
       const count = document.getElementById('dueCount');
-      count.textContent = Store.dueCount();
+      const remaining = Store.dueSummary();
+      count.textContent = remaining.total;
       count.parentElement.dataset.count = count.textContent;
+      reviewLink(remaining);
       showToast(getHex(cur).name + '卦 · 下次复习 ' + reviewTime(card.next));
     }
     next();
@@ -336,8 +375,10 @@ function wireLu(Store) {
       document.getElementById('importFile')?.click();
     } else if (a === 'recover') {
       openImport(Store, Store.previousBackup(), '上次导入前的档案');
+    } else if (a === 'before-reading') {
+      openImport(Store, Store.upgradeBackup(), '全书研读升级前的档案');
     } else if (a === 'reset') {
-      if (confirm('这会清空本机研习数据和上次导入前的副本，且无法恢复。确定继续？')) {
+      if (confirm('这会清空本机研习数据以及升级前、导入前的副本，且无法恢复。确定继续？')) {
         try {
           Store.resetAll();
           location.reload();
@@ -364,8 +405,9 @@ function openImport(Store, text, filename) {
     alert('无法读取这个备份。请选择从易象导出的 JSON 文件。本机档案未变更。');
     return;
   }
-  const names = { progress: '已开启', notes: '札记', lineNotes: '爻注', collected: '盖印', excerpts: '摘录', cards: '复习卡' };
+  const names = { last: '续读', readLines: '读过的爻', progress: '自评', notes: '札记', lineNotes: '爻注', collected: '盖印', excerpts: '摘录', cards: '复习卡' };
   const { local, incoming, merged, conflicts } = preview;
+  const value = (summary, k) => k === 'last' ? positionName(summary.last) : summary[k];
   const places = conflicts.slice(0, 4).map(key => {
     const [n, idx] = key.split(':');
     const h = getHex(n);
@@ -380,10 +422,10 @@ function openImport(Store, text, filename) {
     <table aria-label="导入前后记录数量">
       <thead><tr><th scope="col">记录</th><th scope="col">本机</th><th scope="col">备份</th><th scope="col">合并后</th></tr></thead>
       <tbody>${Object.entries(names).map(([k, label]) =>
-        `<tr><th scope="row">${label}</th><td>${local[k]}</td><td>${incoming[k]}</td><td>${merged[k]}</td></tr>`).join('')}</tbody>
+        `<tr><th scope="row">${label}</th><td>${value(local,k)}</td><td>${value(incoming,k)}</td><td>${value(merged,k)}</td></tr>`).join('')}</tbody>
     </table>
     ${conflicts.length ? `<p>${places.join('、')}${conflicts.length > 4 ? '等' : ''}共 ${conflicts.length} 处笔记内容不同，合并时保留两版。</p>` : ''}
-    <p>合并会保留本机偏好，取较高的掌握程度和最近的复习记录。替换会用备份覆盖本机全部档案。</p>
+    <p>合并会保留本机偏好，取较高的自评、最近的续读位置和复习记录。替换会用备份覆盖本机全部档案。</p>
     <p>本机只保留最近一次导入前的副本。</p>
     <p role="alert"></p>
     <div class="databox__row">

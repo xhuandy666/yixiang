@@ -22,7 +22,7 @@ test('64 个卦名、全称、编号与编码精确首选，384 条爻题和原�
       assert.equal(searchHex(query)[0]?.num, hex.num, query);
     }
     for (const line of hex.lines) {
-      const href = '#/gua/' + hex.num + '/' + (line.index + 1);
+      const href = '#/lesson/' + hex.num + '/' + (line.index + 1);
       assert.equal(searchCorpus(hex.name + line.title)[0]?.href, href);
       assert.ok(searchCorpus(line.text).some(hit => hit.href === href), href + ' ' + line.text);
     }
@@ -35,11 +35,15 @@ test('两种卦名组合、简繁原句、带调拼音、成语和处境共用�
   }
   for (const query of ['曳其輪', '曳其轮，']) {
     const hits = searchCorpus(query);
-    assert.deepEqual(hits.map(hit => hit.href), ['#/gua/63/1', '#/gua/64/2']);
+    assert.deepEqual(hits.map(hit => hit.href), ['#/lesson/63/1', '#/lesson/64/2']);
     assert.ok(hits.every(hit => hit.excerpt.includes('曳其輪')));
   }
-  assert.equal(searchCorpus('乾九二')[0].href, '#/gua/1/2');
-  assert.equal(searchCorpus('飞龙在天')[0].href, '#/gua/1/5');
+  assert.equal(searchCorpus('乾九二')[0].href, '#/lesson/1/2');
+  assert.equal(searchCorpus('飞龙在天')[0].href, '#/lesson/1/5');
+  assert.equal(searchCorpus('见龙在田')[0].href, '#/lesson/1/2');
+  assert.equal(searchCorpus('乾')[0].href, '#/gua/1');
+  assert.equal(searchCorpus('用九')[0].href, '#/gua/1/extra');
+  assert.equal(searchCorpus('坤用六')[0].href, '#/gua/2/extra');
   assert.equal(searchHex('lu')[0].num, 10);
   assert.equal(searchHex('lǚ')[0].num, 10);
   assert.equal(searchHex('lv')[0].num, 10);
@@ -103,6 +107,8 @@ test('对读课程记录随档案恢复，最新答题生效，复习卡按真�
   assert.deepEqual(Store.get().lesson, { last, review });
   assert.equal(Store.saveLesson({ num: 64, pos: 7, at: 100 }), false);
   Store.setLevel(1, 'seen');
+  assert.equal(Store.dueCount(300), 1);
+  Store.setCardEnabled(1, true);
   assert.equal(Store.dueCount(300), 2);
   const day = 86400000;
   for (const [grade, days] of [['good', 1], ['good', 3], ['hard', 1]]) {
@@ -110,6 +116,8 @@ test('对读课程记录随档案恢复，最新答题生效，复习卡按真�
     assert.equal(card.next - card.last, days * day);
   }
   Store.setLevel(1, 'none');
+  assert.deepEqual(Store.dueCards(Number.MAX_SAFE_INTEGER), [1]);
+  Store.setCardEnabled(1, false);
   assert.deepEqual(Store.dueCards(Number.MAX_SAFE_INTEGER), []);
 });
 
@@ -156,4 +164,131 @@ test('另一窗口导入的笔记不会因旧窗口浏览、记笔记或记录�
   Store.resetAll();
   other.touch(2);
   assert.deepEqual(JSON.parse(memory.getItem('yixiang.v1')).notes, {});
+});
+
+test('64 卦阅读位置按时间合并，逐爻保留注家，撤回导入能恢复足迹', async () => {
+  Store.resetAll();
+  const start = {num: 1, pos: 2, at: 10};
+  const progress = {num: 53, pos: 1, at: 30};
+  Store.saveLesson(start, '程颐');
+  Store.setLineNote(1, 1, '九二的札记');
+  Store.toggleExcerpt(1, 1);
+  Store.saveLesson({num: 2, pos: 2, at: 25});
+  assert.equal(Store.readingCount(), 2);
+  assert.equal(Store.counts().none, 64);
+  assert.equal(Store.dueCount(), 0);
+  const incoming = {
+    lesson:{last:progress,review:null},
+    readLines:{ '1:1':{at:5,school:'王弼'},'53:0':{at:30},'2:1':{at:20} },
+    lineNotes:{'53:0':'干，水涯也。'}
+  };
+  const before = structuredClone(Store.get());
+  const preview = Store.previewImport(incoming);
+  assert.deepEqual(preview.merged.last, progress);
+  assert.equal(preview.local.readLines, 2);
+  assert.equal(preview.merged.readLines, 3);
+  assert.deepEqual(Store.get(), before);
+  Store.importAll(incoming, 'merge');
+  assert.equal(Store.readingOf(1,1).school, '程颐');
+  assert.equal(Store.readingOf(2,1).at,25);
+  assert.equal(Store.readingCount(),3);
+  assert.deepEqual(Store.get().lesson.last, progress);
+  const once = structuredClone(Store.get());
+  Store.importAll(incoming, 'merge');
+  assert.deepEqual(Store.get(), once);
+  const reload = await import('../js/store.js?restored');
+  assert.deepEqual(reload.init().lesson.last, progress);
+  const archive = reload.exportAll();
+  assert.deepEqual(JSON.parse(archive).data.lesson.last, progress);
+  Store.importAll({notes:{}}, 'replace');
+  Store.importAll(Store.previousBackup(), 'replace');
+  assert.deepEqual(Store.get(), once);
+  Store.resetAll();
+  Store.importAll(archive, 'replace');
+  assert.equal(Store.readingOf(1,1).school, '程颐');
+  assert.equal(Store.lineNoteOf(53,0), '干，水涯也。');
+  assert.deepEqual(Store.get().excerpts, ['1:1']);
+  Store.saveLesson({num:1,pos:2,at:40});
+  assert.equal(Store.readingOf(1,1).school, '程颐');
+});
+
+test('阅读足迹与卦卡的非法数据、旧档案升级、配额失败不损坏记录', t => {
+  const old = {version:1, createdAt:1, notes:{1:'原札记'}, progress:{1:'seen', 2:'none', 3:'reading'},
+    cards:{2:{last:4, next:30, step:2, reps:1, lapses:0},3:{last:8,next:20}},
+    lesson:{last:{num:63,pos:1,at:17},review:{at:18,next:24,correct:true}}};
+  disk.clear();
+  disk.set('yixiang.v1',JSON.stringify(old));
+  Store.init();
+  assert.deepEqual(JSON.parse(Store.upgradeBackup()),old);
+  assert.equal(Store.readingCount(),1);
+  assert.equal(Store.readingOf(63,0).at,17);
+  assert.deepEqual(Store.dueCards(19),[1]);
+  assert.equal(Store.hasCard(2),false);
+  assert.deepEqual(Store.dueSummary(24), {cards:[1,3],comparison:true,total:3});
+  assert.equal(Store.cardOf(2).next,30);
+  Store.saveLesson({num:1,pos:2,at:31},'王弼');
+  Store.init();
+  assert.deepEqual(JSON.parse(Store.upgradeBackup()),old);
+  assert.equal(Store.get().lesson.last.num,1);
+  assert.equal(Store.get().lesson.review.next,24);
+  const before = structuredClone(Store.get()), oldDisk = new Map(disk);
+  for (const invalid of [
+    {readLines:{'01:1':{at:0}}}, {readLines:{'0:1':{at:9}}}, {readLines:{'1:6':{at:9}}},
+    {readLines:{'65:0':{at:0}}}, {readLines:{'1:2':{at:-1}}}, {readLines:{'1:1':{at:20,school:'未知注家'}}},
+    {lesson:{last:{num:65,pos:1,at:9},review:null}}, {lesson:{last:{num:2,pos:0,at:9},review:null}},
+    {explicitCards:1,progress:{}}, {cards:{1:{next:0,paused:'是'}}}, {cards:{2:{next:1,updated:-1}}}
+  ]) assert.throws(()=>Store.importAll(invalid, 'merge'));
+  assert.equal(Store.saveLesson({num:1,pos:2,at:35},'假的'),false);
+  assert.deepEqual(disk, oldDisk);
+  const set = memory.setItem;
+  t.after(()=>{memory.setItem=set;});
+  memory.setItem = () => { throw new Error('quota'); };
+  t.mock.method(console, 'warn', () => {});
+  assert.equal(Store.saveLesson({num:5,pos:3,at:40}),false);
+  assert.equal(Store.setCardEnabled(1,false),false);
+  assert.equal(Store.setLevel(2,'mastered'),false);
+  assert.equal(Store.reviewCard(1,'good'),null);
+  assert.deepEqual(Store.get(),before);
+  assert.deepEqual(disk,oldDisk);
+  memory.setItem = set;
+  Store.resetAll();
+  assert.equal(Store.upgradeBackup(),null);
+});
+
+test('连续换爻时间相同或设备时钟回拨时，重开与 JSON 恢复仍回到主动选择的爻', () => {
+  Store.resetAll();
+  Store.saveLesson({num:63,pos:1,at:45});
+  Store.saveLesson({num:53,pos:1,at:45});
+  assert.deepEqual(Store.init().lesson.last, {num:53,pos:1,at:45});
+  const last = {num:1,pos:2,at:42};
+  Store.saveLesson(last, '程颐');
+  assert.deepEqual(Store.init().lesson.last,last);
+  const archive = JSON.parse(Store.exportAll());
+  assert.deepEqual(archive.data.lesson,{last,review:null});
+  Store.resetAll();
+  Store.importAll(archive);
+  assert.deepEqual(Store.init().lesson.last,last);
+  assert.equal(Store.readingOf(1,1).school,'程颐');
+  assert.equal(Store.readingCount(),3);
+});
+
+test('自评、阅读和卦卡分别操作，合并旧备份不会重开已移出的卡', () => {
+  Store.resetAll();
+  Store.setLevel(1,'mastered');
+  Store.saveLesson({num:1,pos:1,at:Date.now()});
+  assert.equal(Store.dueCount(),0);
+  Store.setCardEnabled(2,true);
+  assert.equal(Store.levelOf(2),'none');
+  assert.equal(Store.dueCount(),1);
+  const card = Store.reviewCard(2,'good');
+  assert.equal(Store.levelOf(2),'none');
+  Store.setCardEnabled(2,false);
+  Store.importAll({ cards:{2:{last:99,next:100}},progress:{2:'seen'} }, 'merge');
+  assert.equal(Store.hasCard(2),false);
+  assert.equal(Store.reviewCard(2,'good'),null);
+  Store.setCardEnabled(2,true);
+  assert.equal(Store.cardOf(2).next,card.next);
+  assert.equal(Store.dueCount(card.next-1),0);
+  assert.equal(Store.dueCount(card.next),1);
+  assert.deepEqual(Store.dueCards(card.next),[2]);
 });

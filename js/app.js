@@ -7,6 +7,7 @@
 import * as Store from './store.js';
 import { loadCorpus, allHex, getHex } from './corpus.js';
 import { GLOSSARY, pad2 } from './engine.js';
+import { lessonHref, resolveLesson } from './reading.js';
 import { wireCmdk } from './cmdk.js';
 import { setSound, play } from './sound.js';
 
@@ -306,7 +307,7 @@ function parseHash() {
   const h = location.hash.replace(/^#\/?/, '');
   if (!h) return { view: 'home', arg: null };
   const [seg, arg, detail] = h.split('/');
-  return { view: seg || 'atlas', arg: arg || null, detail };
+  return { view: seg || 'atlas', arg: arg || null, detail, path: h };
 }
 
 let current = { view: null, arg: null };
@@ -315,6 +316,12 @@ function moveToAtlas(behavior = 'auto') {
   const heading = document.getElementById('atlasTitle');
   if (current.view) heading?.focus({ preventScroll: true });
   heading?.scrollIntoView({ block: 'start', behavior });
+}
+
+function focusReview() {
+  const flash = document.getElementById('flash');
+  flash?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  flash?.querySelector('button,a')?.focus({ preventScroll: true });
 }
 
 function wireNavigation() {
@@ -332,13 +339,15 @@ function wireNavigation() {
     const link = e.target.closest('a');
     if (!link || link.hash !== location.hash) return;
     if (link.hash === '#/atlas') moveToAtlas();
+    if (link.hash === '#/lu/review') focusReview();
     if (link.hash === '#/') window.scrollTo({ top: 0 });
   });
   window.addEventListener('hashchange', close);
 }
 
 async function route() {
-  const { view, arg, detail } = parseHash();
+  const { view, arg, detail, path } = parseHash();
+  Store.latest();
   const section = { home: 'atlas', gua: 'lesson', compare: 'lesson', transform: 'bian' }[view] || view;
   document.getElementById('glossPop').hidden = true;
   document.documentElement.dataset.page = view;
@@ -364,7 +373,7 @@ async function route() {
     }
     return;
   }
-  const lineLink = location.hash.match(/^#\/gua\/\d+\/([1-6])$/);
+  const lineLink = location.hash.match(/^#\/gua\/\d+\/([1-6]|extra)$/);
   let html = '';
   let after = () => {};
   try {
@@ -381,10 +390,17 @@ async function route() {
         break;
       }
       case 'lesson': {
-        const last = !arg && Store.get().lesson?.last;
-        const num = last?.num || (arg === '64' ? 64 : 63);
-        const pos = last?.pos || (/^[1-6]$/.test(detail) ? Number(detail) : num === 64 ? 2 : 1);
-        ({ html, after } = renderLesson({ num, pos, Store }));
+        const address = resolveLesson(path, Store.get().lesson.last);
+        if (!address) {
+          html = `<section class="sheet reading-error"><h1 class="masthead__title">找不到这一爻</h1>
+            <p>卦号从 1 到 64，每卦有六爻，从下往上数。请检查链接或重新选卦。</p>
+            <a class="btn" href="#/atlas">返回图谱</a> <a class="btn" href="#/lesson">回到研读</a></section>`;
+          break;
+        }
+        // 将续读入口落到确定的爻位，后退和分享链接时不会跟着最新记录跳走。
+        const canonical = lessonHref(address.num, address.pos);
+        if (location.hash !== canonical) history.replaceState(history.state, '', canonical);
+        ({ html, after } = renderLesson({ num: address.num, pos: address.pos, Store, previous: current.reading }));
         break;
       }
       case 'compare':
@@ -434,19 +450,22 @@ async function route() {
   const dispose = after();
   wireStage();
   const title = stage.querySelector('h1')?.textContent.trim();
-  document.title = title ? title + ' · 易象' : '易象 · 六十四卦数字研习馆';
+  const reading = stage.querySelector('.folio')?.dataset;
+  const line = stage.querySelector('.folio-line b')?.textContent;
+  document.title = title ? [title, line, '易象'].filter(Boolean).join(' · ') : '易象 · 六十四卦数字研习馆';
   if (current.view && !lineLink) {
     window.scrollTo({ top: 0, behavior: 'instant' });
-    const focus = current.view === 'lesson' && view === 'lesson'
+    const focus = current.reading && reading
       ? stage.querySelector('[data-pick-line][aria-current]') : stage;
     focus?.focus({ preventScroll: true });
   }
   if (current.view && current.view !== view) play('page');
   if (view === 'atlas') moveToAtlas('instant');
-  current = { view, arg, dispose };
+  current = { view, arg, dispose, reading: reading && { num: +reading.num, pos: +reading.pos } };
 
+  if (view === 'lu' && arg === 'review') focusReview();
   if (lineLink) {
-    const card = document.getElementById('li-' + (Number(lineLink[1]) - 1));
+    const card = document.getElementById(lineLink[1] === 'extra' ? 'li-extra' : 'li-' + (Number(lineLink[1]) - 1));
     card?.scrollIntoView({ block: 'center', behavior: 'instant' });
     card?.focus({ preventScroll: true });
   }
@@ -534,10 +553,11 @@ function initGloss() {
     active = target;
     // 取点中的这一次用字，避免一段中多次出现同字时总是展示第一句。
     const prefix = document.createRange();
-    prefix.selectNodeContents(target.parentElement);
+    const paragraph = target.closest('.folio-words, .folio-image') || target.parentElement;
+    prefix.selectNodeContents(paragraph);
     prefix.setEndBefore(target);
     const before = prefix.toString();
-    const after = target.parentElement.textContent.slice(before.length);
+    const after = paragraph.textContent.slice(before.length);
     const phrase = (before.split(/[。；！？]/).pop() + after.split(/[。；！？]/)[0]).trim();
     const example = (g.seal || g.source) && phrase ? '本卦用例　' + phrase : '例　' + g.use;
     pop.innerHTML = `

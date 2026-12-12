@@ -1,3 +1,4 @@
+import { lessonHref } from '../reading.js';
 import { allHex, getHex } from '../corpus.js';
 import { hexSvg, pad2, SOURCE_LINES } from '../engine.js';
 
@@ -168,7 +169,7 @@ export default function renderTransform({ num, mode } = {}) {
         <button class="btn btn--quiet" id="calm" aria-pressed="false" type="button">静态查看</button>
       </div>
       <div class="tf-nav">
-        <a href="#/lesson/63/1">回到既济初九</a>
+        <a id="tf-read" href="${lessonHref(h.num)}">研读本卦</a>
         <a id="tf-lab" href="#/bian/${h.num}">带${h.name}卦去实验室 →</a>
       </div>
     </div>
@@ -215,6 +216,8 @@ export default function renderTransform({ num, mode } = {}) {
         rect.classList.toggle('is-copy', !source && k === other);
       }
       $('#trace').textContent = note;
+      $('#tf-read').href = lessonHref(h.num, origin + 1);
+      $('#tf-read').textContent = '研读' + h.name + h.lines[origin].title;
     }
 
     function refresh() {
