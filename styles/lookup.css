@@ -1,0 +1,112 @@
+/* 检索与研习录沿用天色、纸色和朱砂焦点。 */
+html:has(.cmdk:not([hidden]), .archive-preview[open]) { overflow: hidden; }
+.cmdk__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 80dvh;
+}
+.cmdk__input { padding-block: 7px; }
+.cmdk__input:focus-within { border-bottom-color: var(--cin); }
+.cmdk__input input::placeholder, .cmdk__num, .cmdk__hint, .cmdk__hint kbd { color: var(--ink-2); }
+.cmdk__esc {
+  padding: 0 9px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  border: 0;
+}
+.cmdk__esc:hover { color: var(--cin); }
+.cmdk__status {
+  padding: 10px 16px 6px;
+  font: 13px/1.6 var(--sans);
+  color: var(--ink-soft);
+}
+.cmdk__list { overscroll-behavior: contain; }
+.cmdk__item {
+  min-height: 46px;
+  grid-template-columns: 24px auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+}
+.cmdk__item:hover:not(.is-on) { background: var(--paper-sunk); }
+.cmdk__item.is-on { box-shadow: inset 2px 0 var(--cin); }
+.cmdk__meta { font-size: 12px; color: var(--ink-2); }
+.cmdk__theme { color: var(--ink-soft); }
+@media (max-width: 620px), (max-height: 480px) {
+  .cmdk__panel {
+    width: calc(100% - 20px);
+    margin-top: max(10px, env(safe-area-inset-top));
+    max-height: calc(95dvh - env(safe-area-inset-top));
+  }
+  .cmdk__hint { display: none; }
+  .cmdk__input { padding: 4px 9px; gap: 6px; }
+  .cmdk__input input { font-size: 16px; }
+  .cmdk__item { grid-template-columns: 24px auto 1fr; gap: 0 8px; line-height: 1.55; }
+  .cmdk__theme { grid-column: 2 / -1; text-align: left; font-size: 14px; }
+  .cmdk__meta { justify-self: end; }
+}
+
+.sheet--ledger a.noteitem { display: flex; min-height: 44px; }
+.sheet--ledger .noteitem__x, .sheet--ledger .noteitem__n, .sheet--ledger .lu-block__sub,
+.sheet--ledger .lu-stat__k, .sheet--ledger .databox__note, .sheet--ledger .databox__title {
+  color: var(--ink-2);
+  font-family: var(--sans);
+  font-size: 13px;
+}
+.sheet--ledger .lu-stat__k { letter-spacing: .04em; }
+.sheet--ledger .btn { min-height: 44px; }
+.sheet--ledger .noteitem__x { flex: 1; min-width: 0; }
+.sheet--ledger .databox__note { margin-top: 10px; line-height: 1.8; }
+.ledger-lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.ledger-lesson h2 { font-size: 18px; font-weight: 500; }
+.ledger-lesson p { color: var(--ink-soft); font: 14px/1.7 var(--sans); }
+.ledger-lesson__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+.archive-preview {
+  max-height: 88dvh;
+  width: min(540px, calc(100% - 24px));
+  padding: clamp(16px, 4vw, 28px);
+  background: var(--paper-raise);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  box-shadow: var(--shadow-lift);
+  overscroll-behavior: contain;
+}
+.archive-preview::backdrop { background: rgb(14 17 22 / .45); }
+.archive-preview h2 { font: 23px/1.5 var(--serif); }
+.archive-preview p { font: 14px/1.7 var(--sans); margin-top: 10px; overflow-wrap: anywhere; }
+.archive-preview table { width: 100%; border-collapse: collapse; font: 14px/1.7 var(--sans); margin-top: 12px; }
+.archive-preview :is(th, td) { padding: 4px 0; text-align: right; border-bottom: 1px solid var(--rule); }
+.archive-preview th:first-child { text-align: left; }
+.archive-preview tbody th { font-weight: 400; }
+.archive-preview .databox__row { margin-top: 16px; }
+.archive-preview [role="alert"] { color: var(--cin); }
+.archive-preview [role="alert"]:empty { display: none; }
+@media (max-width: 540px) {
+  .ledger-lesson__actions { margin-left: 0; }
+  .sheet--ledger .lu-stat__k { font-size: 12px; letter-spacing: 0; }
+  .sheet--ledger .databox { padding: 14px; }
+}
+.sheet--ledger .heat__note, .sheet--ledger .heat__legend { font: 13px/1.7 var(--sans); color: var(--ink-2); }
+.sheet--ledger .heat__note { text-align: center; margin-top: 10px; }
+.ledger-jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ledger-jump select {
+  padding: 0 8px;
+  min-height: 44px;
+  max-width: 100%;
+  background: var(--paper-raise);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  font: 16px var(--serif);
+}
+.ledger-excerpt { margin-left: auto; color: var(--ink-soft); }
+.sheet--ledger [data-act="recover"] { margin-top: 8px; }

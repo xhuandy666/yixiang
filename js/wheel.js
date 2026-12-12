@@ -14,9 +14,11 @@ export function kOf(h) {
   const { row, col } = xianCoords(h);
   return row * 8 + col;
 }
+function slotOf(k) { return k < 32 ? k : 95 - k; }
 export function angleOfK(k) {
-  const slot = k < 32 ? k : 95 - k;
-  return -Math.PI / 2 - slot * Math.PI / 32;
+  const slot = slotOf(k);
+  // 各组八卦的中线对准八方，不能把乾组的第一个节点当作正南。
+  return -Math.PI / 2 - (slot - 3.5) * Math.PI / 32;
 }
 export function pointAt(a, r, cx, cy) {
   return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
@@ -45,8 +47,7 @@ export function tinyHex(bits, w = 16) {
    interactive   节点是否可聚焦、可点击
    tooltip(num)  返回节点内的 <title> 文本，传入即启用原生提示
    ariaLabel     无障碍描述
-   注意：环、辐线、节点、标签、连线全部放在 .wheel__spin 里，
-   自转时它们一起转；标签另有反向自转保持正立（见 atlas.css）。 */
+   首页以单个制表位选择卦；研习录保持原来的直达链接。 */
 export function wheelSVG({
   levelOf = () => 'none',
   sel = null,
@@ -58,29 +59,42 @@ export function wheelSVG({
   const size = WHEEL_SIZE, cx = size / 2, cy = size / 2;
   const R = size * 0.365;
 
-  let spokes = '';
+  const picking = interactive && sel != null;
+  let spokes = '', sectors = '';
   for (let i = 0; i < 8; i++) {
-    const a = -Math.PI / 2 - (i * 8 - 0.5) * Math.PI / 32;
+    const a = -Math.PI / 2 - (i * 8 - 4) * Math.PI / 32;
     const p1 = pointAt(a, R * 0.62, cx, cy);
-    const p2 = pointAt(a, R * 1.14, cx, cy);
+    // 窄屏用整段圆弧作为选择区。八卦分区按下卦排列，后半圈的次序相反。
+    if (picking) {
+      const p = pointAt(a, R, cx, cy);
+      const q = pointAt(a - Math.PI / 4, R, cx, cy);
+      const lower = XIAN_ORDER[i < 4 ? i : 11 - i];
+      sectors += `<path class="wheel__sector" aria-hidden="true" data-lower="${lower}"
+        d="M${p.x} ${p.y} A${R} ${R} 0 0 0 ${q.x} ${q.y}"/>`;
+    }
+    const p2 = pointAt(a, R * 1.2, cx, cy);
     spokes += `<line class="wheel__spoke" x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"/>`;
   }
 
   let nodes = '';
   for (const h of allHex()) {
     const k = kOf(h);
-    const p = pointAt(angleOfK(k), R, cx, cy);
+    const a = angleOfK(k);
+    const p = pointAt(a, R, cx, cy);
+    const label = pointAt(a, 43, 0, 0);
     const lv = levelOf(h.num);
-    const cls = ['node', h.num === sel ? 'is-active' : '', lv !== 'none' ? 'is-taught' : ''].filter(Boolean).join(' ');
-    const a11y = interactive
-      ? ` role="link" tabindex="0" aria-label="第${h.num}卦 ${h.full}"`
-      : '';
+    const cls = ['node', h.num === sel ? 'is-active' : h.num === chord?.to ? 'is-paired' : '', lv !== 'none' ? 'is-taught' : ''].filter(Boolean).join(' ');
+    const role = picking
+      ? `role="button" aria-pressed="${h.num === sel}" tabindex="${h.num === sel ? 0 : -1}"`
+      : 'role="link" tabindex="0"';
+    const a11y = interactive ? ` ${role} aria-label="第${h.num}卦 ${h.full}"` : '';
     nodes += `
-      <g class="${cls}" data-num="${h.num}" data-level="${lv}" style="--i:${k}"
+      <g class="${cls}" data-num="${h.num}" data-level="${lv}" data-slot="${slotOf(k)}"
          transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})"${a11y}>
         ${tooltip ? `<title>${tooltip(h, lv)}</title>` : ''}
-        <circle class="node__hit" r="9"/>
+        <circle class="node__hit" r="12"/>
         ${tinyHex(h.bits)}
+        ${picking ? `<text class="node__name" aria-hidden="true" x="${label.x.toFixed(2)}" y="${label.y.toFixed(2)}">${h.name}</text>` : ''}
       </g>`;
   }
 
@@ -109,16 +123,17 @@ export function wheelSVG({
     }
   }
 
-  return `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${ariaLabel}">
+  return `<svg viewBox="0 0 ${size} ${size}" role="${interactive ? 'group' : 'img'}" aria-label="${ariaLabel}">
     <g class="wheel__spin">
-      <circle class="wheel__ring" cx="${cx}" cy="${cy}" r="${R}"/>
+      <circle class="wheel__ring" cx="${cx}" cy="${cy}" r="${R * (picking ? 1.14 : 1)}"/>
       <circle class="wheel__ring wheel__ring--faint" cx="${cx}" cy="${cy}" r="${R * 1.19}"/>
       <circle class="wheel__ring wheel__ring--faint" cx="${cx}" cy="${cy}" r="${R * 0.62}"/>
+      ${picking ? `<circle class="wheel__ring wheel__ring--faint" cx="${cx}" cy="${cy}" r="${R * 0.38}"/>` : ''}
       ${spokes}
       ${chordEl}
-      ${ringLabels}
-      ${cardinals}
+      ${picking ? '' : ringLabels + cardinals}
       ${nodes}
+      ${sectors}
     </g>
   </svg>`;
 }

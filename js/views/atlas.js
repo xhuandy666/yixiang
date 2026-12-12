@@ -1,14 +1,19 @@
-/* =============================================================================
-   万象星图 · 三视图
-   文王卦序矩阵 / 邵雍先天圆图 / 京房八宫
-   ============================================================================= */
-
-import { allHex, getHex, searchHex, groupByGong } from '../corpus.js';
+/* 首页引导与五种查卦方式。只挂载当前视图，切换时保留选中的卦。 */
+import { homeHTML, wireHome } from '../home.js';
+import { allHex, getHex, groupByGong, searchHex } from '../corpus.js';
 import { TRIGRAMS, hexDom, hexSvg, trigramSvg, XIAN_ORDER, pad2, gongLabel,
   HEX_BY_BITS, changeLine } from '../engine.js';
+import { trigramPickerHTML, wireTrigramPicker } from './jing.js';
 import { wheelSVG, tinyHex, pointAt } from '../wheel.js';
 
-const STATE = { view: 'matrix', q: '', sel: 63 };
+const STATE = { view: 'order', sel: 63 };
+const VIEWS = [
+  ['order', '文王卦序', '依通行本顺读，乾至离为上经，咸至未济为下经。'],
+  ['matrix', '上下卦表', '先找左侧的下卦，再找上方的上卦，交点就是重卦。'],
+  ['wheel', '先天圆图', ''],
+  ['palace', '京房八宫', '按京房八宫分组，每宫从本宫卦到归魂卦共八卦。'],
+  ['xiaoxi', '十二消息', '从复到乾，阳爻逐渐增加。从姤到坤，阴爻逐渐增加。'],
+];
 
 /* 十二消息卦（十二辟卦）：阳息于复、阴息于姤，一卦对应一个地支月建。
    子月在正下，逆时针一周：复（子）→ 乾（巳）→ 姤（午）→ 坤（亥）。 */
@@ -27,37 +32,56 @@ const XIAOXI = [
   { zhi: '亥', month: '十月', num: 2, note: '六阴' },
 ];
 
-/* 今日之象：以年支、月、日起卦，时辰取子时，故一整天不变。
-   先天八卦数：乾一 兑二 离三 震四 巽五 坎六 艮七 坤八。
-   这是梅花易数一路的日期起卦法，站内只作「今日之象」展示，不作占断。 */
-function dailyHTML(Store) {
-  if (Store.storedDailyOff()) return '';
-  const now = new Date();
-  const yearZhi = (((now.getFullYear() - 4) % 12) + 12) % 12 + 1;
-  const n = yearZhi + (now.getMonth() + 1) + now.getDate();
+/* 以本地年月日算日序，跨年、夏令时切换均不重置。 */
+export function dailyNumber(date) {
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const elapsed = (day - Date.UTC(2026, 0, 1)) / 86400000;
+  return ((elapsed % 64) + 64) % 64 + 1;
+}
+
+function dateExample(now) {
+  const year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate();
+  const yearZhi = (((year - 4) % 12) + 12) % 12 + 1;
+  const n = yearZhi + month + day;
   const upper = TRIGRAMS.find(t => t.xian === (n % 8 || 8));
   const lower = TRIGRAMS.find(t => t.xian === ((n + 1) % 8 || 8));
   const moving = (n + 1) % 6 || 6;
   const bits = lower.bits + upper.bits;
   const h = getHex(HEX_BY_BITS[bits].num);
   const target = getHex(HEX_BY_BITS[changeLine(bits, moving - 1)].num);
-  const line = h.lines[moving - 1];
   return `
-  <section class="daily" id="daily">
+    <details class="daily__calc">
+      <summary>用今天的日期试算一卦</summary>
+      <p>本站的简化算例采用公历年月日，每年 1 月 1 日换年，时辰固定取子时。它只用来练习取余和变爻，与每日轮读无关。</p>
+      <p>按公历年取地支数，子为 1，丑为 2，依次至亥为 12。今天为 ${year} 年 ${month} 月 ${day} 日，年支数加月、日为 ${yearZhi} ＋ ${month} ＋ ${day} ＝ ${n}。</p>
+      <ol>
+        <li>上卦用 ${n} 除以 8，取 ${upper.xian}，即${upper.name}。</li>
+        <li>下卦加子时数 1，用 ${n + 1} 除以 8，取 ${lower.xian}，即${lower.name}。</li>
+        <li>动爻用 ${n + 1} 除以 6，取 ${moving}，由下往上数第 ${moving} 爻。</li>
+      </ol>
+      <p>以上均取余数，整除时取除数。卦数依<a href="#/jing">先天次序</a>。</p>
+      <p><a href="#/gua/${h.num}/${moving}">${h.full} · ${h.lines[moving - 1].title}</a>动，变为<a href="#/gua/${target.num}">${target.full}</a>。</p>
+    </details>`;
+}
+
+function dailyHTML(Store) {
+  const now = new Date(), h = getHex(dailyNumber(now));
+  const closed = Store.storedDailyOff();
+  return `
+  <section class="daily" id="daily" aria-label="每日一读">
     <div class="daily__head">
-      <span class="daily__k">今日之象</span>
-      <span class="daily__date">${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日</span>
-      <button class="daily__close" type="button" data-act="daily-close" aria-label="收起今日之象">×</button>
+      <h2>每日一读</h2>
+      <span>${now.getMonth() + 1} 月 ${now.getDate()} 日 · 文王卦序轮读</span>
+      <button type="button" data-act="daily-close" aria-expanded="${!closed}" aria-controls="dailyBody">${closed ? '展开' : '收起'}</button>
     </div>
-    <div class="daily__body">
-      <a class="daily__hex" href="#/gua/${h.num}" aria-label="${h.full}">${hexSvg(bits, { width: 40, lineH: 4, gap: 5 })}</a>
-      <div class="daily__text">
-        <a class="daily__name" href="#/gua/${h.num}">${h.full}</a>
-        <span class="daily__meta">第 ${h.num} 卦 · ${line.title}动 · 之卦 <a href="#/gua/${target.num}">${target.name}</a></span>
-        <p class="daily__line">${line.text}</p>
-      </div>
+    <div id="dailyBody" ${closed ? 'hidden' : ''}>
+      <a class="daily__body" href="#/gua/${h.num}">
+        ${hexSvg(h.bits, { width: 40, lineH: 4, gap: 5 })}
+        <span class="daily__name">${pad2(h.num)}　${h.full}</span>
+        <span class="daily__line">${h.text.gua}</span>
+      </a>
+      ${dateExample(now)}
     </div>
-    <p class="daily__note">按年支、月、日以子时起卦。这是古人对处境的描述，不是对未来的预言。</p>
   </section>`;
 }
 
@@ -92,7 +116,7 @@ function xiaoxiHTML() {
   return `
     <div class="xx-wrap">
       <div class="xx-fig">
-        <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="十二消息卦：复临泰大壮夬乾姤遁否观剥坤，对应十二月建">
+        <svg viewBox="0 0 ${size} ${size}" role="group" aria-label="十二消息卦：复临泰大壮夬乾姤遁否观剥坤，对应十二月建">
           <circle class="xx__ring" cx="${cx}" cy="${cy}" r="${R}"/>
           <circle class="xx__ring xx__ring--in" cx="${cx}" cy="${cy}" r="${R * 0.56}"/>
           ${els}
@@ -103,176 +127,118 @@ function xiaoxiHTML() {
           <span class="xx__note">${cur.note}</span>
         </div>
       </div>
-      <p class="xx__hint">十二消息卦以阴阳消长论一岁：自复卦一阳生，至乾卦六阳而极；自姤卦一阴生，至坤卦六阴而极。逐卦对应一个地支月建，是卦气说的骨架。中心所标为当前月建，按节气约略推算。</p>
+      <p class="xx__hint">十二消息卦将阴阳消长与十二月建相配。图心按每月 6 日换月估算，交节前后可能与实际节气有偏差。</p>
     </div>`;
 }
 
-export default function renderAtlas({ Store }) {
-  const levels = Store.counts();
-  const taught = 64 - levels.none;
+function question(h) {
+  const label = name => name.length === 1 ? name + '卦' : name;
+  return `为什么${label(h.name)}的错卦是${label(getHex(h.topology.cuo).name)}？`;
+}
 
+function wheelHTML(Store) {
+  const h = getHex(STATE.sel);
+  const wheel = wheelSVG({
+    levelOf: Store.levelOf,
+    sel: h.num,
+    chord: { from: h.num, to: h.topology.cuo },
+    interactive: true,
+    tooltip: hex => hex.full,
+    ariaLabel: '先天六十四卦圆图。点选或按方向键换卦，直径另一端为错卦。',
+  });
+  const choices = allHex().map(x => `<option value="${x.num}" ${x.num === h.num ? 'selected' : ''}>${pad2(x.num)}　${x.full}</option>`).join('');
   return `
-  <div class="sheet sheet--bleed">
-    ${dailyHTML(Store)}
-    <header class="atlas-head">
-      <div>
-        <span class="atlas-head__latin">The Sixty-Four · 六十四卦</span>
-        <h1>万象星图</h1>
+  <div class="atlas-wheel">
+    <figure class="wheel-wrap">
+      <div class="wheel">${wheel}</div>
+      <div class="wheel-choices" hidden></div>
+    </figure>
+    <div class="wheel-panel">
+      <div class="wheel-tools">
+        <select aria-label="选择圆图中的卦">${choices}</select>
+        <a href="#/gua/${h.num}" class="wheel-read" aria-label="研读${h.full}">读这卦</a>
       </div>
-      <div class="atlas-head__side">
-        <div><b>${taught}</b>已有所得</div>
-        <div><b>${levels.mastered}</b>融会贯通</div>
-        <div><b>${Store.dueCards().length}</b>待复习</div>
+      <h3 class="wheel-question" aria-live="polite" aria-atomic="true">${question(h)}</h3>
+      <p>朱线两端的卦，每一爻的阴阳都相反。</p>
+      <div class="wheel-actions">
+        <a class="wheel-transform" href="#/transform/${h.num}/cuo">看六爻如何全反 <span aria-hidden="true">→</span></a>
+        <button type="button" data-act="wheel-info" aria-expanded="false" aria-controls="wheelInfo">展开图解</button>
       </div>
-    </header>
-
-    <div class="atlas-bar">
-      <div class="switch" role="tablist" aria-label="视角切换" id="atlasSwitch">
-        <button class="switch__item is-on" role="tab" aria-selected="true" data-view="matrix">
-          <span class="switch__num">A</span>文王卦序
-        </button>
-        <button class="switch__item" role="tab" aria-selected="false" data-view="wheel">
-          <span class="switch__num">B</span>先天圆图
-        </button>
-        <button class="switch__item" role="tab" aria-selected="false" data-view="palace">
-          <span class="switch__num">C</span>京房八宫
-        </button>
-        <button class="switch__item" role="tab" aria-selected="false" data-view="xiaoxi">
-          <span class="switch__num">D</span>十二消息
-        </button>
-      </div>
-      <div class="atlas-tools">
-        <div class="searchbox">
-          ${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="6.2"/><path d="m15.6 15.6 4 4"/></svg>'}
-          <input type="search" id="atlasSearch" placeholder="卦名、拼音、处境、成语" aria-label="检索卦象">
-        </div>
-      </div>
-    </div>
-
-    <div class="atlas-body" id="atlasBody"></div>
-
-    <div class="atlas-note">
-      <div><b>读法</b>矩阵纵轴为下卦（内），横轴为上卦（外）。左上起为乾上乾下之乾，依次右行为上卦变，下行为下卦变。</div>
-      <div><b>圆图</b>依邵雍先天次序排布，乾南坤北、离东坎西。图中细线连接互为「错卦」的两卦，六爻全反。</div>
-      <div><b>八宫</b>依京房纳甲，每宫八卦依世次排列，标注世爻与应爻，用于理解一卦在整宫中的位置。</div>
-      <div><b>消息</b>十二辟卦以阴阳消长论一岁，逐卦对应一个地支月建，是卦气说的骨架。</div>
+      <aside class="wheel-card" id="wheelInfo" hidden aria-label="先天圆图图解">
+        <p>南在上，北在下。每个扇区的八个重卦，下卦相同。点选卦画或按方向键换卦。</p>
+        <div class="wheel-selection">${wheelSide(h)}</div>
+      </aside>
     </div>
   </div>`;
 }
 
-export function atlasAfter() { /* 由 wireAtlas 接管 */ }
-
-/* ---------- 渲染主体 ---------- */
-function bodyHTML() {
-  if (STATE.view === 'matrix') return matrixHTML();
-  if (STATE.view === 'wheel') return wheelHTML();
-  if (STATE.view === 'xiaoxi') return xiaoxiHTML();
-  return palaceHTML();
-}
-
-function matrixHTML() {
-  const q = STATE.q.trim();
-  const pool = q ? searchHex(q) : allHex();
-  const hit = new Set(pool.map(h => h.num));
-  const searching = q.length > 0;
-
-  let rows = '';
-  // 表头：上卦
-  rows += '<div class="matrix__corner" aria-hidden="true"></div>';
-  for (const t of XIAN_ORDER.map(n => TRIGRAMS.find(x => x.name === n))) {
-    rows += `<div class="matrix__h">${trigramSvg(t.bits, 20)}<b>${t.nature}</b><span>${t.name}</span></div>`;
-  }
-  // 行：下卦
-  for (const lower of XIAN_ORDER.map(n => TRIGRAMS.find(x => x.name === n))) {
-    rows += `<div class="matrix__v">${trigramSvg(lower.bits, 16)}<b>${lower.nature}</b></div>`;
-    for (const upper of XIAN_ORDER.map(n => TRIGRAMS.find(x => x.name === n))) {
-      const h = getHexByTrigrams(upper.name, lower.name);
-      if (!h) { rows += '<div></div>'; continue; }
-      const lv = levelOf(h.num);
-      const isHit = hit.has(h.num);
-      rows += `
-        <a class="cell${searching && !isHit ? ' is-dim' : ''}${searching && isHit ? ' is-hit' : ''}"
-           href="#/gua/${h.num}" data-level="${lv}" data-num="${h.num}"
-           aria-label="第${h.num}卦 ${h.full}">
-          <span class="cell__num">${pad2(h.num)}</span>
-          <span class="cell__name">${h.name}</span>
-          ${hexDom(h.bits, 'cell__hex')}
-          <span class="cell__dots" aria-hidden="true">
-            ${[0, 1, 2].map(i => `<i class="cell__dot${lv !== 'none' && levelVal(lv) > i ? ' is-on' : ''}"></i>`).join('')}
-          </span>
-          ${lv !== 'none' ? '<i class="cell__badge" aria-hidden="true"></i>' : ''}
-        </a>`;
-    }
-  }
-  return `<div class="matrix-wrap"><div class="matrix">${rows}</div></div>`;
-}
-
-function getHexByTrigrams(upperName, lowerName) {
-  return allHex().find(h => h.upper.name === upperName && h.lower.name === lowerName);
-}
-let LEVEL_REF = null;
-function levelOf(n) {
-  if (!LEVEL_REF) return 'none';
-  return LEVEL_REF.levelOf(n) || 'none';
-}
-function levelVal(l) { return { none: 0, seen: 1, reading: 2, mastered: 3 }[l] || 0; }
-
-function wheelHTML() {
-  /* 只画选中卦与其错卦之间的那一条直径 */
-  const sel = getHex(STATE.sel);
-  const svg = wheelSVG({
-    levelOf,
-    sel: STATE.sel,
-    chord: sel ? { from: STATE.sel, to: sel.topology.cuo } : null,
-    interactive: true,
-  });
-
+function wheelSide(h) {
   return `
-    <div class="wheel-wrap">
-      <div class="wheel">${svg}</div>
-      ${wheelSide(sel)}
+    <p>${h.upper.name}（${h.upper.nature}）上，${h.lower.name}（${h.lower.nature}）下　·　${gongLabel(h)}</p>
+    <div class="wheel-relations">
+      ${[['cuo', '错'], ['zong', '综'], ['hu', '互']].map(([key, label]) =>
+        `<a href="#/transform/${h.num}/${key}">${label}卦 · ${getHex(h.topology[key]).name}</a>`).join('')}
     </div>`;
 }
 
-/* 侧栏改为浮层：默认立于圆图右下角，不占宽度，圆图因此独占整幅。
-   内容仍是同一段数据，只是不再作为分栏存在。 */
-function wheelSide(sel) {
+export default function renderAtlas({ Store }) {
+  const levels = Store.counts(), started = 64 - levels.none, due = Store.dueCount();
   return `
-    <aside class="wheel-card" aria-label="当前选中的卦">
-      <button class="wheel-card__close" type="button" data-act="close-card" aria-label="收起">×</button>
-      <h2 class="wheel-card__title">${sel.full}</h2>
-      <p class="wheel-card__sub">第 ${sel.num} 卦 · ${gongLabel(sel)}</p>
-      <div class="relrow">
-        <span class="relrow__k">上卦 / 下卦</span>
-        <span class="relrow__v">${sel.upper.name}${sel.upper.nature} · ${sel.lower.name}${sel.lower.nature}</span>
+  <div class="atlas-home">
+    ${homeHTML(Store)}
+    <section class="atlas-index sheet" aria-labelledby="atlasTitle">
+      <header class="atlas-head">
+        <h2 id="atlasTitle" tabindex="-1">六十四卦图谱</h2>
+        <div class="atlas-stats">
+          ${started ? `<a href="#/lu">已读 ${started} 卦</a>` : ''}
+          ${due ? `<a href="#/lu">${due} 张待复习</a>` : ''}
+        </div>
+      </header>
+      <div class="switch" role="tablist" aria-label="查卦方式" id="atlasSwitch">
+        ${VIEWS.map(([id, name]) =>
+          `<button class="switch__item" type="button" role="tab" data-view="${id}" id="view-${id}" aria-controls="atlasBody">${name}</button>`
+        ).join('')}
       </div>
-      <a class="relrow relrow--link" href="#/gua/${sel.topology.cuo}">
-        <span class="relrow__k">错卦 · 直径对</span><span class="relrow__v">${getHex(sel.topology.cuo).name}</span>
-      </a>
-      <a class="relrow relrow--link" href="#/gua/${sel.topology.zong}">
-        <span class="relrow__k">综卦</span><span class="relrow__v">${getHex(sel.topology.zong).name}</span>
-      </a>
-      <a class="relrow relrow--link" href="#/gua/${sel.topology.hu}">
-        <span class="relrow__k">互卦</span><span class="relrow__v">${getHex(sel.topology.hu).name}</span>
-      </a>
-      <p class="wheel-card__hint">${sel.theme}</p>
-      <a class="btn btn--seal wheel-card__cta" href="#/gua/${sel.num}">进入研习阁</a>
-    </aside>`;
+      <div class="atlas-body" id="atlasBody" role="tabpanel" tabindex="0"></div>
+      ${dailyHTML(Store)}
+    </section>
+  </div>`;
+}
+
+function cell(h, Store) {
+  const level = Store.levelOf(h.num);
+  const state = Store.LEVELS.find(x => x.key === level)?.label;
+  return `
+    <a class="cell" href="#/gua/${h.num}" data-level="${level}" data-num="${h.num}"
+       aria-label="第${h.num}卦 ${h.full}${level === 'none' || !state ? '' : '，' + state}">
+      <span class="cell__num">${pad2(h.num)}</span>
+      <span class="cell__name">${h.name}</span>
+      ${hexDom(h.bits, 'cell__hex')}
+      ${level !== 'none' ? '<i class="cell__badge" aria-hidden="true"></i>' : ''}
+    </a>`;
+}
+
+function matrixHTML(Store) {
+  const order = XIAN_ORDER.map(name => TRIGRAMS.find(t => t.name === name));
+  const top = order.map(t =>
+    `<div class="matrix__h">${trigramSvg(t.bits, 20)}<b>${t.nature}</b><span>${t.name}</span></div>`
+  ).join('');
+  const rows = order.map(lower => `
+    <div class="matrix__v">${trigramSvg(lower.bits, 16)}<b>${lower.nature}</b></div>
+    ${order.map(upper => cell(getHex(HEX_BY_BITS[lower.bits + upper.bits].num), Store)).join('')}`).join('');
+  return `${trigramPickerHTML()}<div class="matrix-wrap" tabindex="0" role="region" aria-label="上下卦表，可左右滚动">
+    <div class="matrix"><div class="matrix__corner" aria-hidden="true"></div>${top}${rows}</div>
+  </div>`;
 }
 
 /* ---------- 八宫 ---------- */
 function palaceHTML() {
   const gongs = groupByGong();
-  const order = ['乾', '坎', '艮', '震', '巽', '离', '坤', '兑'];
-  const tri = {
-    '乾': TRIGRAMS[0], '坎': TRIGRAMS[5], '艮': TRIGRAMS[6], '震': TRIGRAMS[3],
-    '巽': TRIGRAMS[4], '离': TRIGRAMS[2], '坤': TRIGRAMS[7], '兑': TRIGRAMS[1],
-  };
-  const order2 = ['乾宫', '坎宫', '艮宫', '震宫', '巽宫', '离宫', '坤宫', '兑宫'];
+  const order = ['乾宫', '坎宫', '艮宫', '震宫', '巽宫', '离宫', '坤宫', '兑宫'];
   let html = '<div class="palaces">';
-  for (const key of order2) {
+  for (const key of order) {
     const list = gongs.get(key) || [];
-    const t = tri[key.replace('宫', '')];
+    const t = TRIGRAMS.find(t => t.name === key[0]);
     html += `
       <section class="palace">
         <header class="palace__head">
@@ -293,149 +259,177 @@ function palaceHTML() {
   return html + '</div>';
 }
 
-/* ---------- 挂载交互 ---------- */
-export function wireAtlas({ Store }) {
-  LEVEL_REF = Store;
-  const body = document.getElementById('atlasBody');
-  const sw = document.getElementById('atlasSwitch');
-  const input = document.getElementById('atlasSearch');
-  if (!body) return;
+/* 在图上仅选中，确认阅读走独立链接，避免触屏误触小卦画直接跳页。 */
+function wireWheel(root) {
+  const wheel = root.querySelector('.wheel');
+  const picker = root.querySelector('.wheel-tools select');
+  const details = root.querySelector('#wheelInfo');
+  const toggle = root.querySelector('[data-act="wheel-info"]');
+  const read = root.querySelector('.wheel-read');
+  const choices = root.querySelector('.wheel-choices');
+  const bySlot = [...wheel.querySelectorAll('.node')].sort((a, b) => +a.dataset.slot - +b.dataset.slot);
+  const line = wheel.querySelector('.wheel__chord');
 
-  const draw = (animate = true) => {
-    /* 圆图独占首屏：四角安放题签、统计、检索与罗盘（样式见 atlas.css 的 is-wheel 段） */
-    body.closest('.sheet')?.classList.toggle('is-wheel', STATE.view === 'wheel');
-    body.innerHTML = bodyHTML();
-    if (animate) {
-      body.classList.remove('view-enter');
-      void body.offsetWidth;
-      body.classList.add('view-enter');
+  function select(node) {
+    const num = Number(node.dataset.num);
+    choices.hidden = true;
+    if (STATE.sel === num) return;
+    STATE.sel = num;
+    const h = getHex(num);
+    const partner = wheel.querySelector(`.node[data-num="${h.topology.cuo}"]`);
+    const old = wheel.querySelector('.is-active');
+    old.classList.remove('is-active');
+    old.setAttribute('tabindex', '-1');
+    old.setAttribute('aria-pressed', 'false');
+    wheel.querySelector('.is-paired')?.classList.remove('is-paired');
+    node.classList.add('is-active');
+    node.setAttribute('tabindex', '0');
+    node.setAttribute('aria-pressed', 'true');
+    partner.classList.add('is-paired');
+    [node, partner].forEach((el, index) => {
+      const { e, f } = el.transform.baseVal.getItem(0).matrix;
+      line.setAttribute('x' + (index + 1), e);
+      line.setAttribute('y' + (index + 1), f);
+    });
+    if (!document.documentElement.dataset.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      line.getAnimations?.().forEach(animation => { animation.currentTime = 0; });
     }
-    body.querySelectorAll('.node').forEach(node => {
-      const select = () => {
-        STATE.sel = Number(node.dataset.num);
-        const selected = getHex(STATE.sel);
-        body.querySelector('.node.is-active')?.classList.remove('is-active');
-        node.classList.add('is-active');
-        const partner = body.querySelector(`.node[data-num="${selected.topology.cuo}"]`);
-        const chord = body.querySelector('.wheel__chord');
-        [node, partner].forEach((element, index) => {
-          const { e, f } = element.transform.baseVal.getItem(0).matrix;
-          chord.setAttribute(`x${index + 1}`, e);
-          chord.setAttribute(`y${index + 1}`, f);
-        });
-        /* 错卦对端同步亮起 */
-        body.querySelectorAll('.node.is-paired').forEach(n => n.classList.remove('is-paired'));
-        partner?.classList.add('is-paired');
-        /* 重启光迹：从悬停的这一端扫向对端。SVG 元素没有 offsetWidth，
-           用 getBoundingClientRect 强制一次样式重算，动画才会重新开始。 */
-        if (chord) {
-          chord.classList.remove('is-live');
-          void chord.getBoundingClientRect();
-          chord.classList.add('is-live');
-        }
-        /* 浮层随选中而换内容，位置不动，读的人不会跟丢 */
-        const card = body.querySelector('.wheel-card');
-        const wasHidden = card?.hidden;
-        if (card) {
-          card.outerHTML = wheelSide(selected);
-          const next = body.querySelector('.wheel-card');
-          if (wasHidden) next.hidden = true;
-          next.classList.add('is-live');
-        }
-      };
-      const enter = () => { location.hash = `#/gua/${node.dataset.num}`; };
-      node.addEventListener('click', enter);
-      node.addEventListener('mouseenter', select);
-      node.addEventListener('focus', select);
-      node.addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
-    });
-    body.querySelectorAll('.xx').forEach(el => {
-      const enter = () => { location.hash = `#/gua/${el.dataset.num}`; };
-      el.addEventListener('click', enter);
-      el.addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
-    });
-    body.querySelectorAll('[data-num]').forEach(el => {
-      el.style.viewTransitionName = `hex-${el.dataset.num}`;
-    });
+    picker.value = String(num);
+    read.href = `#/gua/${num}`;
+    read.setAttribute('aria-label', `研读${h.full}`);
+    root.querySelector('.wheel-transform').href = `#/transform/${num}/cuo`;
+    root.querySelector('.wheel-question').textContent = question(h);
+    details.querySelector('.wheel-selection').innerHTML = wheelSide(h);
+  }
 
-    /* 指针视差：圆图随指针微微偏移，像隔着一层玻璃在观星。
-       用 translate 而非 transform，避免与入场动画 wheelturn 抢同一个属性。 */
-    const wrap = body.querySelector('.wheel-wrap');
-    const wheelEl = body.querySelector('.wheel');
-    if (wrap && wheelEl) {
-      let raf = 0;
-      wrap.addEventListener('pointermove', (e) => {
-        const r = wrap.getBoundingClientRect();
-        const px = ((e.clientX - r.left) / r.width - 0.5) * 2;
-        const py = ((e.clientY - r.top) / r.height - 0.5) * 2;
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => {
-          wheelEl.style.setProperty('--px', px.toFixed(3));
-          wheelEl.style.setProperty('--py', py.toFixed(3));
-        });
-      });
-      wrap.addEventListener('pointerleave', () => {
-        cancelAnimationFrame(raf);
-        wheelEl.style.setProperty('--px', '0');
-        wheelEl.style.setProperty('--py', '0');
-      });
+  picker.addEventListener('change', () => select(wheel.querySelector(`.node[data-num="${picker.value}"]`)));
+  choices.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    choices.hidden = true;
+    if (button.dataset.pickNum) {
+      select(wheel.querySelector(`.node[data-num="${button.dataset.pickNum}"]`));
     }
-  };
-  input.value = STATE.q;
-  sw.querySelectorAll('[data-view]').forEach(button => {
-    const on = button.dataset.view === STATE.view;
-    button.classList.toggle('is-on', on);
-    button.setAttribute('aria-selected', String(on));
+    picker.focus({ preventScroll: true });
   });
-  draw();
-
-  sw?.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-view]');
-    if (!b) return;
-    STATE.view = b.dataset.view;
-    sw.querySelectorAll('[data-view]').forEach(x => {
-      const on = x === b;
-      x.classList.toggle('is-on', on);
-      x.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      /* 页面切到后台时浏览器会中断过渡并抛错，此时视图其实已经画好，直接忽略 */
-      document.startViewTransition(() => draw(false)).finished.catch(() => {});
-    } else draw();
-  });
-
-  input?.addEventListener('input', () => {
-    STATE.q = input.value;
-    if (STATE.view !== 'matrix') {
-      STATE.view = 'matrix';
-      sw?.querySelectorAll('[data-view]').forEach(x => {
-        const on = x.dataset.view === 'matrix';
-        x.classList.toggle('is-on', on);
-        x.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-    }
-    // 输入时只重绘矩阵，避免搜索框被销毁导致失焦
-    draw(false);
-  });
-
-  /* 浮层收起与重新展开。收起后圆图右下留一个极小的提示，不遮挡星图。 */
-  /* 今日之象：收起后写入档案，不再出现 */
-  body.closest('.sheet')?.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-act="daily-close"]')) return;
-    Store.setDailyOff(true);
-    document.getElementById('daily')?.remove();
-  });
-
-  body.addEventListener('click', (e) => {
-    if (e.target.closest('[data-act="close-card"]')) {
-      const card = body.querySelector('.wheel-card');
-      if (card) card.hidden = true;
+  wheel.addEventListener('click', event => {
+    const sector = event.target.closest('[data-lower]');
+    if (sector) {
+      const lower = sector.dataset.lower;
+      const group = allHex().filter(h => h.lower.name === lower);
+      choices.innerHTML = `<div><b>下卦为${lower}，选一卦预览</b><button type="button">收起</button></div>
+        ${group.map(h => `<button type="button" data-pick-num="${h.num}" aria-pressed="${STATE.sel === h.num}">${h.full}</button>`).join('')}`;
+      choices.hidden = false;
+      choices.scrollIntoView({ block: 'nearest' });
       return;
     }
-    const reopen = e.target.closest('[data-act="open-card"]');
-    if (reopen) {
-      const card = body.querySelector('.wheel-card');
-      if (card) card.hidden = false;
-    }
+    const node = event.target.closest('.node');
+    if (node) select(node);
   });
+  wheel.addEventListener('keydown', event => {
+    const node = event.target.closest('.node');
+    if (!node) return;
+    let next;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = bySlot[(+node.dataset.slot + 1) % 64];
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = bySlot[(+node.dataset.slot + 63) % 64];
+    else if (event.key === 'Enter' || event.key === ' ') next = node;
+    else return;
+    event.preventDefault();
+    select(next);
+    next.focus({ preventScroll: true });
+  });
+  toggle.addEventListener('click', () => {
+    details.hidden = !details.hidden;
+    toggle.setAttribute('aria-expanded', String(!details.hidden));
+    toggle.textContent = details.hidden ? '展开图解' : '收起图解';
+    if (!details.hidden) details.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+export function wireAtlas({ Store, view }) {
+  const body = document.getElementById('atlasBody');
+  if (!body) return;
+  const root = body.closest('.atlas-home');
+  const dispose = wireHome(root);
+  const tabs = [...root.querySelectorAll('#atlasSwitch [role=tab]')];
+  function draw(tab) {
+    STATE.view = tab.dataset.view;
+    for (const item of tabs) {
+      item.classList.toggle('is-on', item === tab);
+      item.setAttribute('aria-selected', String(item === tab));
+      item.tabIndex = item === tab ? 0 : -1;
+    }
+    const help = VIEWS.find(([id]) => id === STATE.view)[2];
+    let html;
+    switch (STATE.view) {
+      case 'order':
+        html = `<div class="atlas-order">${allHex().map(h => cell(h, Store)).join('')}</div>`;
+        break;
+      case 'matrix': html = matrixHTML(Store); break;
+      case 'wheel': html = wheelHTML(Store); break;
+      case 'palace': html = palaceHTML(); break;
+      case 'xiaoxi': html = xiaoxiHTML(); break;
+    }
+    body.setAttribute('aria-labelledby', tab.id);
+    const filter = ['order', 'matrix'].includes(STATE.view) ? `
+      <div class="atlas-filter">
+        <input type="search" id="atlasFilter" placeholder="卦名、拼音或原句" aria-label="筛选本表">
+        <span role="status"></span>
+      </div>` : '';
+    const method = help ? `<div class="atlas-method"><p class="atlas-note">${help}</p>${filter}</div>` : '';
+    body.innerHTML = method + html;
+    if (STATE.view === 'wheel') wireWheel(body.querySelector('.atlas-wheel'));
+    if (STATE.view === 'matrix') wireTrigramPicker(body.querySelector('.tri-picker'));
+  }
+
+  draw(tabs.find(tab => tab.dataset.view === view) || tabs.find(tab => tab.dataset.view === STATE.view));
+  function choose(tab) {
+    if (tab.dataset.view !== STATE.view) draw(tab);
+    // 可直接分享当前查卦方式，不给每次切换增加一条后退记录。
+    const hash = STATE.view === 'order' ? '#/atlas' : '#/atlas/' + STATE.view;
+    history.replaceState(null, '', hash);
+    if (tab.getBoundingClientRect().top > window.innerHeight * .36) {
+      root.querySelector('#atlasTitle').scrollIntoView({ block: 'start' });
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => choose(tab));
+    tab.addEventListener('keydown', event => {
+      const keys = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+      if (!Object.hasOwn(keys, event.key)) return;
+      event.preventDefault();
+      const next = tabs[(keys[event.key] + tabs.length) % tabs.length];
+      next.focus();
+      choose(next);
+    });
+  });
+  body.addEventListener('input', e => {
+    if (e.target.id !== 'atlasFilter') return;
+    const query = e.target.value.trim();
+    const matches = new Set(searchHex(query).map(h => h.num));
+    for (const cell of body.querySelectorAll('.cell')) {
+      const hit = matches.has(Number(cell.dataset.num));
+      cell.classList.toggle('is-hit', !!query && hit);
+      cell.classList.toggle('is-dim', !!query && matches.size > 0 && !hit);
+    }
+    body.querySelector('.atlas-filter [role="status"]').textContent = !query ? ''
+      : matches.size ? `匹配 ${matches.size} 卦` : '未匹配，试试卦名或卦号';
+  });
+  body.addEventListener('click', e => {
+    const target = e.target.closest('.xx');
+    if (target) location.hash = `#/gua/${target.dataset.num}`;
+  });
+  body.addEventListener('keydown', e => {
+    const target = e.target.closest('.xx');
+    if (target && e.key === 'Enter') location.hash = `#/gua/${target.dataset.num}`;
+  });
+
+  root.querySelector('[data-act="daily-close"]').addEventListener('click', e => {
+    const content = root.querySelector('#dailyBody');
+    content.hidden = !content.hidden;
+    Store.setDailyOff(content.hidden);
+    e.currentTarget.setAttribute('aria-expanded', String(!content.hidden));
+    e.currentTarget.textContent = content.hidden ? '展开' : '收起';
+  });
+  return dispose;
 }

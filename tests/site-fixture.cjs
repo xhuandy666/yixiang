@@ -14,7 +14,7 @@ async function startSite() {
   }
   const config = { version: 'site', revision: 'test-A', fail: false };
   const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json',
-    webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png' };
+    webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp' };
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (!url.pathname.startsWith('/study/')) { res.writeHead(404).end(); return; }

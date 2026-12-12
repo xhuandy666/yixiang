@@ -1,27 +1,31 @@
 /* =============================================================================
    易象 · 应用外壳
    hash 路由 + 全局状态 + 主题 + 伴读浮层 + 印章动效
-   路由：#/   #/gua/:num   #/bian   #/jing   #/lu
+   路由：#/   #/atlas/:view   #/gua/:num   #/lesson/:num/:pos   #/compare   #/transform/:num/:mode
    ============================================================================= */
 
 import * as Store from './store.js';
 import { loadCorpus, allHex, getHex } from './corpus.js';
-import { GLOSSARY, pad2, zongOf } from './engine.js';
+import { GLOSSARY, pad2 } from './engine.js';
 import { wireCmdk } from './cmdk.js';
 import { setSound, play } from './sound.js';
 
 import renderAtlas, { wireAtlas } from './views/atlas.js';
 import renderHex from './views/hex.js';
 import renderBian from './views/bian.js';
-import renderJing from './views/jing.js';
+import renderJing, { wireJing } from './views/jing.js';
 import renderLu from './views/lu.js';
 import renderGuide from './views/guide.js';
 
+import { renderLesson, renderComparison } from './views/lesson.js';
+import renderTransform from './views/transform.js';
+
 const NAV = [
-  { key: 'atlas', label: '万象星图', hash: '#/' },
-  { key: 'jing', label: '八经卦', hash: '#/jing' },
-  { key: 'bian', label: '变易实验室', hash: '#/bian' },
+  { key: 'atlas', label: '图谱', hash: '#/atlas' },
+  { key: 'lesson', label: '研读', hash: '#/lesson' },
+  { key: 'bian', label: '推演', hash: '#/bian' },
   { key: 'lu', label: '研习录', hash: '#/lu' },
+  { key: 'jing', label: '八经卦', hash: '#/jing' },
   { key: 'guide', label: '凡例', hash: '#/guide' },
 ];
 
@@ -42,6 +46,11 @@ async function prepareLibrary() {
   navigator.serviceWorker?.addEventListener('controllerchange', () => {
     if (!hadController || reloading) return;
     reloading = true;
+    // 书库已切换，编辑中保留当前页面，避免中断输入法组词或恢复确认。
+    if (document.activeElement?.matches('textarea,input') || document.querySelector('dialog[open]')) {
+      showToast('离线书库已更新 · 完成编辑后刷新即可使用');
+      return;
+    }
     location.reload();
   });
 
@@ -112,6 +121,7 @@ function applySky(sky, { sweep = false } = {}) {
   const prev = root.dataset.sky;
   root.dataset.sky = sky;
   root.dataset.theme = sky === 'night' ? 'night' : 'day';
+  root.style.colorScheme = root.dataset.theme === 'night' ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', SKY_META[sky]);
   const btn = document.querySelector('[data-act="sky"]');
   if (btn) {
@@ -234,7 +244,8 @@ function shellHTML() {
       <span class="brand__name">易象</span>
       <span class="brand__latin">Yi Xiang</span>
     </a>
-    <nav class="rail__nav" aria-label="主导航">
+    <button type="button" class="rail__menu" aria-controls="siteNav" aria-expanded="false">目录</button>
+    <nav class="rail__nav" id="siteNav" aria-label="主导航">
       ${NAV.map(n => `<a class="navlink" href="${n.hash}" data-nav="${n.key}">${n.label}</a>`).join('')}
     </nav>
     <div class="rail__tools">
@@ -278,8 +289,8 @@ function shellHTML() {
       <div class="cmdk__input">
         ${ICONS.search}
         <input type="text" id="cmdkInput" autocomplete="off" spellcheck="false"
-          placeholder="卦名、拼音、处境、成语，或「水火」这样的上下卦" aria-label="检索卦象">
-        <kbd class="cmdk__esc">Esc</kbd>
+          placeholder="卦名、拼音、乾九二、曳其轮…" aria-label="检索卦象">
+        <button class="cmdk__esc" type="button" data-cmdk-close aria-label="关闭检索">关闭</button>
       </div>
       <ul class="cmdk__list" id="cmdkList" role="listbox" aria-label="检索结果"></ul>
       <p class="cmdk__hint"><kbd>↑</kbd><kbd>↓</kbd> 选择　<kbd>Enter</kbd> 进入　<kbd>Esc</kbd> 关闭</p>
@@ -293,68 +304,103 @@ function shellHTML() {
 /* ---------- 路由 ---------- */
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, '');
-  if (!h) return { view: 'atlas', arg: null };
-  const [seg, arg] = h.split('/');
-  return { view: seg || 'atlas', arg: arg || null };
+  if (!h) return { view: 'home', arg: null };
+  const [seg, arg, detail] = h.split('/');
+  return { view: seg || 'atlas', arg: arg || null, detail };
 }
 
 let current = { view: null, arg: null };
 
-/* 六条爻线各自的 view-transition-name。卦与卦之间跳转时，新页按「这一爻来自旧页的哪一爻」
-   领取名字，于是综卦的六条线会上下倒序飞过去，错卦则原地翻面。 */
-const LINE_NAMES = ['yao-0', 'yao-1', 'yao-2', 'yao-3', 'yao-4', 'yao-5'];
-let lineNames = [...LINE_NAMES];
+function moveToAtlas(behavior = 'auto') {
+  const heading = document.getElementById('atlasTitle');
+  if (current.view) heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: 'start', behavior });
+}
+
+function wireNavigation() {
+  const btn = document.querySelector('.rail__menu');
+  const close = () => btn.setAttribute('aria-expanded', 'false');
+  btn.addEventListener('click', () => btn.setAttribute('aria-expanded', String(btn.getAttribute('aria-expanded') !== 'true')));
+  document.addEventListener('click', e => { if (!btn.contains(e.target)) close(); }, true);
+  document.addEventListener('focusin', e => { if (!e.target.closest('#siteNav,.rail__menu')) close(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { close(); btn.focus(); }
+  });
+  // 重复点击同一地址时没有 hashchange，仍应能回到图谱或页首。
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest('a');
+    if (!link || link.hash !== location.hash) return;
+    if (link.hash === '#/atlas') moveToAtlas();
+    if (link.hash === '#/') window.scrollTo({ top: 0 });
+  });
+  window.addEventListener('hashchange', close);
+}
 
 async function route() {
-  const { view, arg } = parseHash();
+  const { view, arg, detail } = parseHash();
+  const section = { home: 'atlas', gua: 'lesson', compare: 'lesson', transform: 'bian' }[view] || view;
+  document.getElementById('glossPop').hidden = true;
+  document.documentElement.dataset.page = view;
   const stage = document.getElementById('stage');
   if (!stage) return;
 
   // 高亮导航
   document.querySelectorAll('[data-nav]').forEach(a => {
     const key = a.dataset.nav;
-    const on = (view === 'gua' && key === 'atlas') || key === view;
+    const on = key === section;
     a.classList.toggle('is-on', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
 
-  const lineLink = location.hash.match(/^#\/gua\/\d+\/([1-6])$/);
-  const fromGua = current.view === 'gua' ? Number(current.arg) : null;
-  const toGua = view === 'gua' && !lineLink ? parseInt(arg, 10) : null;
-
-  /* 综卦：六爻逆序，新页的第 i 爻来自旧页的第 5-i 爻；其余情形按原位对应。 */
-  let nextNames = null;
-  if (fromGua && toGua && fromGua !== toGua) {
-    const from = getHex(fromGua), to = getHex(toGua);
-    if (from && to) {
-      const src = to.bits === zongOf(from.bits) ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5];
-      nextNames = src.map(i => lineNames[i]);
+  // 首页与图谱是同一张页面，页内定位不重建画布、筛选或已选卦。
+  if ((view === 'home' || (view === 'atlas' && !arg)) && stage.querySelector('.atlas-home')) {
+    current.view = view;
+    current.arg = arg;
+    if (view === 'atlas') moveToAtlas();
+    else {
+      stage.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
     }
+    return;
   }
-  if (view !== 'gua') nextNames = [...LINE_NAMES];
-
+  const lineLink = location.hash.match(/^#\/gua\/\d+\/([1-6])$/);
   let html = '';
   let after = () => {};
   try {
     switch (view) {
+      case 'home':
       case 'atlas':
         html = renderAtlas({ Store });
-        after = () => wireAtlas({ Store });
+        after = () => wireAtlas({ Store, view: view === 'home' ? 'order' : arg });
         break;
       case 'gua': {
         const num = parseInt(arg, 10);
-        const r = renderHex({ num, Store, lineNames: nextNames || lineNames });
+        const r = renderHex({ num, Store });
         html = r.html; after = r.after;
         break;
       }
+      case 'lesson': {
+        const last = !arg && Store.get().lesson?.last;
+        const num = last?.num || (arg === '64' ? 64 : 63);
+        const pos = last?.pos || (/^[1-6]$/.test(detail) ? Number(detail) : num === 64 ? 2 : 1);
+        ({ html, after } = renderLesson({ num, pos, Store }));
+        break;
+      }
+      case 'compare':
+        ({ html, after } = renderComparison({ Store, quiz: arg === 'quiz' }));
+        break;
+      case 'transform':
+        ({ html, after } = renderTransform({ num: Number(arg), mode: detail }));
+        break;
       case 'bian': {
-        const r = renderBian({ Store });
+        const r = renderBian({ Store, num: Number(arg), changes: detail });
         html = r.html; after = r.after;
         break;
       }
       case 'jing':
         html = renderJing({ Store });
-        after = () => {};
+        after = wireJing;
         break;
       case 'lu': {
         const r = renderLu({ Store });
@@ -376,55 +422,32 @@ async function route() {
   } catch (err) {
     console.error('[易象] 渲染失败', err);
     html = `<div class="sheet" style="padding:80px 0"><h1 class="masthead__title">此页暂不可用</h1>
-      <p class="masthead__sub">渲染时遇到问题。请返回星图重试。</p>
-      <p style="margin-top:24px"><a class="btn" href="#/">返回万象星图</a></p></div>`;
+      <p class="masthead__sub">渲染时遇到问题。请返回首页重试。</p>
+      <p style="margin-top:24px"><a class="btn" href="#/">返回首页</a></p></div>`;
     after = () => {};
   }
 
-  const calm = document.documentElement.dataset.calm === '1';
-  const flying = Boolean(nextNames)
-    && view === 'gua'
-    && current.view === 'gua'
-    && document.startViewTransition
-    && !calm
-    && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const commit = () => {
-    stage.innerHTML = html;
-    lineNames = nextNames || lineNames;
-  };
-
-  if (flying) {
-    /* 先把滚动位置归零，否则新旧快照的视口不同，整页会跟着一起滑动。 */
-    if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'auto' });
-    const t = document.startViewTransition(() => {
-      commit();
-      after();
-      wireStage();
-    });
-    /* 页面切到后台时浏览器会中断过渡并抛错，此时视图其实已经画好，直接忽略 */
-    t.finished.catch(() => {});
-  } else {
-    commit();
-    /* 入场动效按页分化：只有星图与卦页有自己的开场，
-       工具页（实验室、研习录、八经卦）直接呈现，不摆姿态。 */
-    markEntrance(stage.firstElementChild, view);
-    after();
-    wireStage();
+  // 只有显式选择的错、综、互才演示映射。普通跳转不根据目的卦反推操作。
+  current.dispose?.();
+  stage.innerHTML = html;
+  markEntrance(stage.firstElementChild, view);
+  const dispose = after();
+  wireStage();
+  const title = stage.querySelector('h1')?.textContent.trim();
+  document.title = title ? title + ' · 易象' : '易象 · 六十四卦数字研习馆';
+  if (current.view && !lineLink) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const focus = current.view === 'lesson' && view === 'lesson'
+      ? stage.querySelector('[data-pick-line][aria-current]') : stage;
+    focus?.focus({ preventScroll: true });
   }
-
-  // 顶部 tabindex 聚焦管理：仅在视图切换（非首次）时
-  if (!flying && current.view && (current.view !== view || current.arg !== arg)) {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }
-  if (current.view !== view || current.arg !== arg) {
-    if (current.view) play('page');
-    current = { view, arg };
-  }
+  if (current.view && current.view !== view) play('page');
+  if (view === 'atlas') moveToAtlas('instant');
+  current = { view, arg, dispose };
 
   if (lineLink) {
     const card = document.getElementById('li-' + (Number(lineLink[1]) - 1));
-    card?.scrollIntoView({ block: 'center' });
+    card?.scrollIntoView({ block: 'center', behavior: 'instant' });
     card?.focus({ preventScroll: true });
   }
 }
@@ -437,7 +460,7 @@ async function route() {
 function markEntrance(root, view) {
   if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (document.documentElement.dataset.calm === '1') return;
-  if (view === 'atlas') {
+  if (view === 'atlas' || view === 'home') {
     root.classList.add('enter-atlas');
   } else if (view === 'gua') {
     root.classList.add('enter-gua');
@@ -463,15 +486,17 @@ function wireStage() {
       document.querySelector(jump.hash)?.scrollIntoView({ block: 'start' });
       return;
     }
-    // 朱砂印章：标记融会贯通
+    // 朱砂印章仅表示收藏。
     const seal = e.target.closest('[data-seal]');
     if (seal) {
       const num = Number(seal.dataset.seal);
-      const next = !Store.isCollected(num);
-      Store.toggleCollected(num);
+      const next = Store.toggleCollected(num);
+      if (next === null) { showToast('保存失败，请检查本机存储。'); return; }
       /* 每次落印角度都不同（±2.4°），免得像盖章机 */
       seal.style.setProperty('--seal-rot', `${(Math.random() * 4.8 - 2.4).toFixed(2)}deg`);
       seal.classList.toggle('is-pressed', next);
+      seal.setAttribute('aria-pressed', String(next));
+      seal.setAttribute('aria-label', next ? '撤下印章' : '盖上印章，收入研习录');
       seal.classList.remove('is-stamp');
       void seal.offsetWidth;
       seal.classList.add('is-stamp');
@@ -502,13 +527,19 @@ function initGloss() {
 
   function show(target) {
     const ch = target.dataset.gloss;
-    const g = GLOSSARY[ch];
-    if (!g) return;
+    const entry = GLOSSARY[ch];
+    const g = entry?.contexts?.[target.dataset.reading] || entry;
+    if (!g?.gloss) return;
     active?.classList.remove('is-open');
     active = target;
-    const paragraph = target.closest('.li__text, .li__xiang, .classic, .plain');
-    const phrase = paragraph?.textContent.split(/[。；！？]/).find(part => part.includes(ch))?.trim();
-    const example = g.seal && phrase ? '本卦用例　' + phrase : '例　' + g.use;
+    // 取点中的这一次用字，避免一段中多次出现同字时总是展示第一句。
+    const prefix = document.createRange();
+    prefix.selectNodeContents(target.parentElement);
+    prefix.setEndBefore(target);
+    const before = prefix.toString();
+    const after = target.parentElement.textContent.slice(before.length);
+    const phrase = (before.split(/[。；！？]/).pop() + after.split(/[。；！？]/)[0]).trim();
+    const example = (g.seal || g.source) && phrase ? '本卦用例　' + phrase : '例　' + g.use;
     pop.innerHTML = `
       <div class="gloss-pop__head">
         <span class="gloss-pop__char">${ch}</span>
@@ -517,7 +548,7 @@ function initGloss() {
       </div>
       <p class="gloss-pop__body">${g.gloss}</p>
       <p class="gloss-pop__use"></p>
-      ${g.seal ? `<p class="gloss-pop__use">《说文解字》小篆 · <a href="https://commons.wikimedia.org/wiki/File:${g.seal.char}-seal.svg" target="_blank" rel="noopener noreferrer">字形出处 ↗</a> · CC0</p>` : ''}`;
+      ${g.seal ? '<p class="gloss-pop__use">《说文解字》小篆 · CC0</p>' : ''}`;
     pop.querySelector('.gloss-pop__use').textContent = example;
     place(target);
     target.classList.add('is-open');
@@ -576,6 +607,7 @@ export async function boot() {
     document.body.appendChild(mount);
   }
 
+  wireNavigation();
   wireSkyControl();
   wireCmdk();
   initGloss();

@@ -1,6 +1,6 @@
 # 易象本地发布与验收记录
 
-2026 年 12 月 2 日，候选版本 `2026-12-02.5`。可解压[静态发布包](../release/yixiang-site.zip)，在解压后的目录运行下列命令，再访问浏览器里的本机地址。首次联网载入后，到「凡例」查看离线书库是否就绪。项目开发目录也可沿用 `python3 serve.py 8790`。
+2026 年 12 月 12 日，研读版 `2026-12-12.8`。GitHub Pages 从 `main` 根目录构建[易象网站](https://xhuandy666.github.io/yixiang/)。可解压[静态发布包](../release/yixiang-site.zip)，在解压后的目录运行下列命令，再访问浏览器里的本机地址。首次联网载入后，到「凡例」查看离线书库是否就绪。项目开发目录也可沿用 `python3 serve.py 8790`。
 
 ```sh
 python3 -m http.server 8790 --bind 127.0.0.1
@@ -10,6 +10,8 @@ python3 -m http.server 8790 --bind 127.0.0.1
 
 ## 本次交付
 
+[界面验收记录](../design-qa.md)涵盖首页、圆图、逐爻研读与同句对读。首页初次显示「开始研读」，有本机进度时可以回到上次读过的爻。圆图改在「图谱 → 先天圆图」，可直接访问 `#/atlas/wheel`。
+
 | 内容 | 核查入口 |
 | --- | --- |
 | 64 卦、384 爻与用九用六的校读；72 条署名注疏 | [四卦样稿、修改前后对照及全书索引](EDITORIAL-REVIEW.md) |
@@ -17,7 +19,7 @@ python3 -m http.server 8790 --bind 127.0.0.1
 | 貞、孚、咎三张小篆字形卡 | 点击经文中带点线的专字，或用键盘聚焦并按 Enter。卡内附所在经句与数字字形出处 |
 | 综卦、互卦爻位映射 | 打开屯卦，选「互卦」，在「取下卦／取上卦」间切换，按列出的原卦爻位复算 |
 | 大衍十八变 | 到「变易实验室」按「下一变」或直接选爻。定例六爻依初到上所得为 6、7、8、9、8、8，每一变可据页面所给的左右堆策数复算 |
-| 本地静态包与上一版 | [当前包](../release/yixiang-site.zip)含 28 个文件；[上一版](../release/yixiang-previous.zip)含 24 个文件，留作回退演练 |
+| 本地静态包与上一版 | [当前包](../release/yixiang-site.zip)含 46 个文件；[上一版](../release/yixiang-previous.zip)为 `8a5e1d5` 的原始发布包，含 31 个文件，已用于升级与回退演练 |
 
 小篆采用《说文解字》篆形的 SVG 数字摹本。Commons 文件页记录图形来源和 CC0 说明，三个资源均随发布包离线分发。各文件的来源可分别查看。[貞](https://commons.wikimedia.org/wiki/File:貞-seal.svg) · [孚](https://commons.wikimedia.org/wiki/File:孚-seal.svg) · [咎](https://commons.wikimedia.org/wiki/File:咎-seal.svg)
 
@@ -30,18 +32,20 @@ python3 -m http.server 8790 --bind 127.0.0.1
 ```sh
 python3 -I docs/verify.py
 python3 scripts/package_site.py
-node --test tests/learning.cjs tests/offline-updates.cjs
+node --test tests/lookup-store.mjs tests/learning.cjs tests/offline-updates.cjs
 ```
 
 也可运行 `npm test` 依次校验、打包和测试。本机复用现有 Playwright Core 时，环境变量 `PLAYWRIGHT_CORE` 可指向其包目录；指定其他 Chrome 安装路径时用 `CHROME_BIN`。测试会开启临时浏览器档案，在随机本机端口的 `/study/` 子目录加载解压后的静态包。底本原句比对的步骤见[校读记录](EDITORIAL-REVIEW.md)。
 
 ### 本地浏览器实测
 
-桌面 Chrome 158.0.8127.108。本轮测试报告计 8 项通过、0 项失败，含汇总用例。测试使用隔离档案与测试笔记，结果记录如下。
+桌面 Chrome 158.0.8127.108。本轮测试报告计 19 项通过、0 项失败，含汇总用例。测试使用隔离档案与测试笔记，结果记录如下。
 
 | 场景 | 实际结果 |
 | --- | --- |
-| 卦序、圆图、八宫、变爻 | 64 个矩阵入口、32 对圆图直径、八宫世次通过。未济属离宫三世；乾初爻变姤，再变复乾 |
+| 新读者与续读 | 新档案从既济初九起读，换到未济九二后回首页，刷新仍可回到未济九二 |
+| 首页与对读 | 动效可暂停，离开首屏自动停止。对读、回忆和批注可离线使用，正文不提供仓库外链 |
+| 卦序、圆图、八宫、变爻 | 64 个卦序入口、32 对圆图直径、八宫世次通过。未济属离宫三世；乾初爻变姤，再变复乾 |
 | 三钱法与大衍 | 固定六掷覆盖 6、7、8、9，单掷累积与一次六掷结果一致；逐步核算十八变的剩余策数通过 |
 | 爻卡与字形 | 键盘打开三张离线小篆卡。既济初九和未济九二各显示三家选注，对读链接定位到目标爻卡 |
 | 互卦与综卦 | 开启减弱动态效果后，屯卦下互取二三四、上互取三四五；综卦下三爻来自上五四，爻位清晰可读 |
@@ -59,7 +63,7 @@ node --test tests/learning.cjs tests/offline-updates.cjs
    
    ```sh
    python3 -m zipfile -e release/yixiang-previous.zip rollback-src
-   python3 scripts/package_site.py --source rollback-src --revision 2026-12-02.rollback1 --output release/yixiang-rollback.zip
+   python3 scripts/package_site.py --source rollback-src --revision 2026-12-12.rollback1 --output release/yixiang-rollback.zip
    ```
 
 4. 在同一测试地址换上回退包，关闭该站点原有页面后重开。核对页面内容已恢复、缓存已更替、原有笔记仍在。后续正式发布时，由托管负责人留存地址、部署版本、回退版本和验收日期。

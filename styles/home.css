@@ -1,0 +1,151 @@
+/* 扉页。一幅横卷由两侧向中央留白，窄屏时将山景放在题字下方。 */
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  min-height: clamp(475px, 67svh, 720px);
+  padding: 14px 16px clamp(42px, 6svh, 64px);
+}
+.home-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(../assets/home.webp) center bottom / 100% 100% no-repeat;
+  filter: saturate(.76) brightness(1.055);
+  mask-image: linear-gradient(#000b, #000 22%, #000 85%, transparent);
+  pointer-events: none;
+}
+[data-sky="dawn"] .home-sky { filter: saturate(.4) brightness(1.09); opacity: .8; }
+[data-sky="dusk"] .home-sky { filter: saturate(1.1); }
+[data-theme="night"] .home-sky {
+  /* 月影位于原画横向 32.75% 处。让月亮与倒影共用同一套宽度。 */
+  --night-width: max(100vw, 1150px);
+  background-image: linear-gradient(transparent 35%, #0a131c59 74%, transparent 94%), url(../assets/atlas.webp);
+  background-size: 100% 100%, var(--night-width) clamp(100%, 58vw, 150%);
+  filter: none;
+  mask-image: linear-gradient(#000c, #000 75%, #000 89%, transparent);
+}
+[data-theme="night"] .home-sky::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - var(--night-width) * .1725);
+  transform: translateX(-50%);
+  top: 17%;
+  width: clamp(30px,3.4vw,60px);
+  aspect-ratio: 1;
+  background: url(../assets/moon.webp) center / contain no-repeat;
+  filter: drop-shadow(0 0 18px #fef2cf77);
+}
+.home-orbit {
+  width: clamp(220px, 34svh, 352px);
+  aspect-ratio: 1;
+  position: relative;
+  flex: none;
+  color: var(--ink);
+  pointer-events: none;
+}
+.home-orbit canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-fish {
+  position: absolute;
+  inset: 22.5%;
+  display: grid;
+  place-items: center;
+  animation: yin-yang 28s linear infinite paused;
+}
+.home-fish img { width: 100%; height: auto; }
+.home-fish.is-missing { font: clamp(109px,18svh,180px)/1 var(--serif); }
+.home-orbit i {
+  position: absolute;
+  inset: 5.5% 45%;
+  transform: rotate(calc(var(--step) * 45deg));
+  animation: gua-light 12s ease-in-out infinite paused;
+  animation-delay: calc((var(--step) - 8) * 1.5s);
+}
+.home-orbit i svg { width: 100%; height: auto; }
+.home-orbit.is-moving :is(i, .home-fish) { animation-play-state: running; }
+@keyframes yin-yang { to { transform: rotate(1turn); } }
+@keyframes gua-light { 0%, 100% { color: var(--gilt); } 16%, 84% { color: var(--ink); } }
+.home-hero h1 {
+  font: 600 clamp(42px, 4.8vw, 74px)/1.28 var(--serif-display);
+  letter-spacing: .17em;
+  padding-left: .17em;
+  margin-top: 4px;
+}
+.home-hero p {
+  margin-top: 12px;
+  font-size: clamp(17px,1.42vw,22px);
+  line-height: 1.65;
+  letter-spacing: .07em;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+.home-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px,2.2vw,34px);
+  margin-top: clamp(22px,3.8svh,42px);
+  font-size: clamp(16px,1.27vw,20px);
+  line-height: 1.5;
+  letter-spacing: .06em;
+}
+.home-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: .8em;
+  min-height: 46px;
+  padding-block: .6em;
+  transition: color .2s ease;
+}
+.home-links span { transition: transform .25s var(--ease); }
+.home-links .home-read {
+  padding-inline: 1.52em;
+  color: #fffbf2;
+  background: #ac3323;
+  border-radius: 3px;
+  box-shadow: var(--shadow-seal);
+  transition: background-color .2s ease;
+}
+.home-links .home-read:hover { background: #902818; }
+.home-links .home-read:hover span { transform: translateX(4px); }
+.home-links a[href="#/atlas"]:hover { color: var(--cin); }
+.home-links a[href="#/atlas"]:hover span { transform: translateY(4px); }
+[data-theme="night"] .home-hero :is(h1,p,a[href="#/atlas"]) { color: #faf7ed; text-shadow: 0 1px 7px #0b1420; }
+@media (min-width: 821px) and (max-height: 800px) {
+  .home-hero { padding-bottom: 34px; }
+  .home-hero h1 { font-size: clamp(42px, min(4.7vw,8.4svh),64px); }
+}
+@media (min-width: 821px) and (max-aspect-ratio: 3/2) {
+  .home-sky { background-size: 100% 80%; mask-image: linear-gradient(transparent 20%, #000 45%, #000 88%, transparent); }
+}
+@media (max-width: 820px) {
+  .home-hero { min-height: auto; padding: 18px 12px clamp(110px,22vw,156px); }
+  .home-orbit { width: clamp(198px,29svh,266px); }
+  .home-sky {
+    background-size: 100% 100%;
+    height: clamp(170px,44vw,344px);
+    top: auto;
+    mask-image: linear-gradient(transparent,black 60%,black 87%,transparent);
+  }
+  [data-theme="night"] .home-sky { --night-width: min(180vw,970px); height: 100%; }
+  [data-theme="night"] .home-sky::after { top: 6%; }
+  .home-hero p { font-size: 16px; letter-spacing: .02em; }
+  .home-links { gap: 16px; }
+  .home-links a { gap: .45em; }
+  .home-links .home-read { padding-inline: 1em; }
+}
+@media (max-width: 480px) {
+  .home-hero h1 { font-size: clamp(34px,10.3vw,44px); }
+  .home-hero p { max-width: 13em; }
+  .home-links { margin-top: 20px; }
+  .home-links .home-read { padding-inline: .86em; }
+}
+@media (max-width: 355px) {
+  .home-links { font-size: 15px; gap: 12px; }
+  .home-links .home-read { padding-inline: .65em; }
+}

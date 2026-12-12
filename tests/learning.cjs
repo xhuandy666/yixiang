@@ -3,6 +3,36 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const {startSite} = require('./site-fixture.cjs');
 
+async function checkHome(page, touch = false) {
+  assert.equal((await page.locator('.home-hero h1').innerText()).replace(/\s/g,''), '易经研习馆');
+  assert.equal(await page.locator('.wheel').count(), 0);
+  assert.equal(await page.locator('#atlasBody .cell').count(), 64);
+  const link = page.locator('.home-hero a[href="#/atlas"]');
+  if (touch) await link.tap(); else await link.click();
+  await page.waitForFunction(() => {
+    const title = document.getElementById('atlasTitle');
+    const y = title?.getBoundingClientRect().top;
+    return location.hash === '#/atlas' && y >= 0 && y < innerHeight;
+  }, null, {timeout: 3000});
+  const wheel = page.locator('[data-view=wheel]');
+  if (touch) await wheel.tap(); else await wheel.click();
+  await page.locator('.wheel').waitFor();
+  assert.equal(await page.locator('.wheel .node').count(), 64);
+}
+
+async function checkCitations(page, scope, count) {
+  const cites = await page.locator(scope + ' blockquote:visible cite:visible').allInnerTexts();
+  assert.equal(cites.length, count);
+  for (const text of cites) assert.match(text, /《[^》]+》\s*卷[一二三四五六七八九十]+/);
+  await checkNoGithub(page);
+}
+
+async function checkNoGithub(page) {
+  const links = await page.locator('#stage a[href]').evaluateAll(nodes =>
+    nodes.filter(a => /(^|\.)(github\.com|githubusercontent\.com)$/i.test(a.hostname)).map(a => a.href));
+  assert.deepEqual(links, [], '正文中只保留书目信息');
+}
+
 test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000 }, async t => {
   const {ctx, root, close, browser} = await startSite();
   t.after(close);
@@ -14,9 +44,29 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   console.log('Chrome', browser.version());
 
-  await t.test('64 卦、32 条圆图直径与八宫世次', async () => {
-    assert.equal(await page.locator('.cell').count(),64);
-    await page.locator('[data-view=wheel]').click();
+  await t.test('新档案从既济初九开始，回首页与刷新后可续读未济九二', async () => {
+    const home = await browser.newPage({ reducedMotion: 'reduce' });
+    try {
+      await home.goto(root);
+      const read = home.locator('.home-read');
+      assert.match(await read.innerText(), /^开始研读/);
+      await read.click();
+      assert.equal(await home.locator('.folio-line b').innerText(), '初九');
+      assert.equal(home.url(), root + '#/lesson/63/1');
+      await home.locator('.folio-top a[href="#/lesson/64/2"]').click();
+      await home.locator('.folio-line b').filter({hasText:'九二'}).waitFor();
+      await home.locator('.brand').click();
+      assert.match(await read.innerText(), /续读未济\s*·\s*九二/);
+      await home.reload();
+      assert.match(await read.innerText(), /续读未济\s*·\s*九二/);
+      await read.click();
+      assert.equal(await home.locator('.folio-line b').innerText(), '九二');
+      assert.equal(home.url(), root + '#/lesson/64/2');
+    } finally { await home.close(); }
+  });
+
+  await t.test('首页进入图谱、64 卦、32 条圆图直径与八宫世次', async () => {
+    await checkHome(page);
     const failed = await page.evaluate(async () => {
       const {allHex} = await import('./js/corpus.js');
       const point = n => document.querySelector('.node[data-num="'+n+'"]').transform.baseVal.getItem(0).matrix;
@@ -26,6 +76,25 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
       }).map(h => h.num);
     });
     assert.deepEqual(failed, []);
+    assert.equal(page.url(), root + '#/atlas/wheel');
+    await page.reload();
+    const huan = page.getByRole('button', {name:'第59卦 风水涣'});
+    await huan.click();
+    assert.equal(await huan.getAttribute('aria-pressed'), 'true');
+    assert(await huan.evaluate(el => {
+      const ink = getComputedStyle(el.querySelector('.node__name')).fill;
+      return el.matches(':focus') && getComputedStyle(el).outlineStyle === 'none'
+        && getComputedStyle(el.querySelector('.node__hit')).stroke === 'none'
+        && ink === getComputedStyle(document.querySelector('.wheel__chord')).stroke;
+    }), '点选只标朱砂色，不出现浏览器矩形框');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await huan.getAttribute('aria-pressed'), 'false');
+    assert(await page.locator('.wheel .node.is-active').evaluate(el =>
+      el.matches(':focus-visible') && getComputedStyle(el.querySelector('.node__hit')).stroke !== 'none'
+    ), '键盘换卦时显示圆形焦点');
+    await page.locator('.wheel-tools select').selectOption('18');
+    assert.match(await page.locator('.wheel-question').innerText(), /蛊卦.*随卦/);
+    assert.equal(await page.locator('.wheel-transform').getAttribute('href'), '#/transform/18/cuo');
     await page.locator('[data-view=palace]').click();
     const palace = await page.evaluate(async () => {
       const {groupByGong, getHex} = await import('./js/corpus.js');
@@ -40,15 +109,41 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
     assert.equal(await page.locator('#canvasState').innerText(),'本卦');
   });
 
+  await t.test('首屏动效响应系统和站内静态开关，离开首屏自动暂停', async () => {
+    const home = await ctx.newPage();
+    try {
+      await home.goto(root);
+      const fish = home.locator('.home-fish');
+      const playState = state => home.waitForFunction(s => {
+        const el = document.querySelector('.home-fish');
+        return el && getComputedStyle(el).animationPlayState === s;
+      }, state, {timeout:3000});
+      await fish.waitFor();
+      assert.equal(await home.locator('.home-orbit svg').count(), 8);
+      await playState('paused');
+      await home.emulateMedia({ reducedMotion: 'no-preference' });
+      await playState('running');
+      await home.locator('[data-act=sky]').click();
+      await home.locator('[data-calm-toggle]').click();
+      await playState('paused');
+      if (!await home.locator('[data-calm-toggle]').isVisible()) await home.locator('[data-act=sky]').click();
+      await home.locator('[data-calm-toggle]').click();
+      await playState('running');
+      await home.keyboard.press('Escape');
+      await home.locator('.home-links a[href="#/atlas"]').click();
+      await playState('paused');
+    } finally { await home.close(); }
+  });
+
   await t.test('爻位对读与离线古文字', async () => {
     await ctx.setOffline(true);
     await go('#/gua/63/1');
     await page.locator('#li-0 summary').click();
-    assert.equal(await page.locator('#li-0 blockquote:visible').count(),3);
+    await checkCitations(page, '#li-0', 3);
     await page.locator('#li-0 a[href="#/gua/64/2"]').click();
     await page.waitForFunction(()=>document.activeElement.id==='li-1');
     await page.locator('#li-1 summary').click();
-    assert.equal(await page.locator('#li-1 blockquote:visible').count(),3);
+    await checkCitations(page, '#li-1', 3);
     for (const [num, ch] of [[1,'貞'],[5,'孚'],[63,'咎']]) {
       await go('#/gua/'+num);
       const button = page.locator('[data-gloss="'+ch+'"]:visible').first();
@@ -126,8 +221,73 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
       await phone.locator('.li__editor textarea').fill('窄屏触控记录');
       await phone.reload();
       assert.match(await phone.locator('#li-0').innerText(), /窄屏触控记录/);
+      await phone.goto(root + '#/');
+      await checkHome(phone, true);
       assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     } finally { await touch.close(); }
+  });
+
+  await t.test('逐爻研读、同句对读、回忆与续读，均可离线', async () => {
+    const book = await ctx.newPage();
+    try {
+      await ctx.setOffline(true);
+      await book.goto(root + '#/lesson/63/1');
+      await book.setViewportSize({width:320, height:710});
+      const text = book.locator('.folio-words');
+      assert(await text.evaluate(el => el.offsetHeight < 1.5 * parseFloat(getComputedStyle(el).lineHeight)), '既济初九的句号应与正文同行');
+      await book.setViewportSize({width:1460, height:733});
+      await book.locator('[data-school="0"]').click();
+      assert.match(await book.locator('#folioNote').innerText(), /《周易注》卷六/);
+      await checkCitations(book, '#folioNote', 1);
+      await book.locator('[data-pick-line="1"]').click();
+      await book.locator('.folio-line b').filter({hasText:'六二'}).waitFor({timeout:3000});
+      await book.locator('[data-pick-line="0"]').click();
+      await book.locator('.folio-forward').click();
+      const actions = await book.locator('.parallel-actions').boundingBox();
+      assert(actions.y + actions.height <= 733, '对读的两个主要操作应在短屏首屏内');
+      await book.locator('[data-panel=pos]').click();
+      assert.equal(await book.locator('.parallel-pos:visible').count(), 2);
+      await book.locator('[data-panel=notes]').click();
+      await checkCitations(book, '.parallel-notes', 6);
+      await book.locator('.parallel-more a[href="#/compare/quiz"]').click();
+      await book.locator('[data-answer="64"]').click();
+      await book.locator('.recall button.jade').click();
+      await book.locator('.recall a').click();
+      assert.match(await book.locator('.ledger-lesson').innerText(), /上次答对/);
+      assert.equal(await book.locator('.ledger-lesson a').first().getAttribute('href'), '#/lesson/63/1');
+    } finally { await ctx.setOffline(false); await book.close(); }
+  });
+
+  await t.test('单爻预演不叠加，带入实验室后可以继续翻转和撤回', async () => {
+    await go('#/gua/1');
+    await page.locator('[data-bian="0"]').click();
+    assert.match(await page.locator('.bian-preview').innerText(), /天风姤/);
+    for (let i=0;i<2;i++) {
+      await page.locator('[data-bian="1"]').click();
+      assert.match(await page.locator('.bian-drawer').innerText(), /天火同人/);
+    }
+    await page.locator('.bian-preview a[href="#/bian/1/2"]').click();
+    await page.locator('.bigbar[data-i="0"]').click();
+    assert.match(await page.locator('.rescard--bian').innerText(), /天山遁/);
+    await page.locator('[data-act=undo]').click();
+    assert.match(await page.locator('.rescard--bian').innerText(), /天火同人/);
+    await page.locator('[data-act=clear]').click();
+    assert.equal(await page.locator('.rescard--main .rescard__name').textContent(),'乾为天');
+    assert.equal(await page.locator('.rescard--bian').count(),0);
+  });
+
+  await t.test('互卦的两处复用与同字异义', async () => {
+    await go('#/transform/63/hu');
+    assert.match(await page.locator('#trace').innerText(),/九三取作未济·九二，也取作九四/);
+    assert.equal(await page.locator('#to .is-copy').count(),1);
+    await page.locator('[data-transform-num="11"]').click();
+    assert.equal(await page.locator('#to a').innerText(),'雷泽归妹');
+    await go('#/gua/34/3');
+    await page.locator('#li-2 [data-gloss="羸"]').click();
+    assert.match(await page.locator('#glossPop').innerText(),/困住/);
+    await go('#/gua/48');
+    await page.locator('#sec-ci .classic [data-gloss="羸"]').click();
+    assert.match(await page.locator('#glossPop').innerText(),/破损/);
   });
 
   await t.test('批注、摘录、复习和备份恢复', async () => {
@@ -154,6 +314,7 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
       const other = await imported.newPage();
       await other.goto(root+'#/lu');
       await other.locator('#importFile').setInputFiles({name:'学习档案.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+      await other.locator('[data-import="merge"]').click();
       await other.getByText('核对卦号与爻位 <六二>',{exact:true}).waitFor();
       const restored = await other.evaluate(async () => {
         const store = await import('./js/store.js');
@@ -180,6 +341,7 @@ test('发布包的卦理、教学专题及个人研习流程', { timeout: 120000
       await go('#/gua/'+n);
       await page.waitForFunction(n=>document.querySelector('[data-seal]')?.dataset.seal===String(n),n);
       assert.equal(await page.locator('.li:not([data-li=extra])').count(),6, '第 '+n+' 卦');
+      await checkNoGithub(page);
     }
     await page.setViewportSize({width:375,height:812});
     await go('#/');

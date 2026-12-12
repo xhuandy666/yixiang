@@ -335,25 +335,6 @@
   to   { transform: scale(11); opacity: 0; }
 }
 
-/* ---------- 卦变飞行 ----------
-   六条爻线各自带 view-transition-name。综卦跳转时它们上下倒序对调，
-   错卦则原地翻面。旧线先淡出、新线后淡入，读起来是「线飞过去，再变成新的」。 */
-::view-transition-group(yao-0), ::view-transition-group(yao-1), ::view-transition-group(yao-2),
-::view-transition-group(yao-3), ::view-transition-group(yao-4), ::view-transition-group(yao-5) {
-  animation-duration: 720ms;
-  animation-timing-function: cubic-bezier(0.16, 0.84, 0.28, 1);
-}
-::view-transition-old(yao-0), ::view-transition-old(yao-1), ::view-transition-old(yao-2),
-::view-transition-old(yao-3), ::view-transition-old(yao-4), ::view-transition-old(yao-5) {
-  animation-duration: 340ms;
-}
-::view-transition-new(yao-0), ::view-transition-new(yao-1), ::view-transition-new(yao-2),
-::view-transition-new(yao-3), ::view-transition-new(yao-4), ::view-transition-new(yao-5) {
-  animation-duration: 380ms;
-  animation-delay: 340ms;
-}
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; }
-
 /* 爻位操作 */
 .lrow__act {
   display: flex;

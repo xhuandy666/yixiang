@@ -1,112 +1,143 @@
-/* =============================================================================
-   命令面板 · ⌘K
-   搜卦名、全称、拼音、处境、成语；也认「水火」这样的上下卦组合。
-   与星图页自带的检索框并存：那个是页内筛选，这个是全站直达。
-   ============================================================================= */
-
-import { allHex, searchHex } from './corpus.js';
-import { TRIGRAMS } from './engine.js';
-
-const MAX = 8;
-
-/* 「水火」= 上水下火 = 既济；「火水」= 上火下水 = 未济。
-   单字「水」则列出上卦或下卦为坎的全部卦，上卦者在前。 */
-function byTrigrams(q) {
-  const chars = [...q.replace(/[\s·、,，]/g, '')];
-  if (chars.length < 1 || chars.length > 2) return null;
-  const tris = chars.map(c => TRIGRAMS.find(t => t.name === c));
-  if (tris.some(t => !t)) return null;
-  if (chars.length === 2) {
-    const [up, low] = tris;
-    const hit = allHex().find(h => h.upper.name === up.name && h.lower.name === low.name);
-    return hit ? [hit] : [];
-  }
-  const t = tris[0];
-  const upper = allHex().filter(h => h.upper.name === t.name);
-  const lower = allHex().filter(h => h.lower.name === t.name && h.upper.name !== t.name);
-  return [...upper, ...lower];
-}
+/* 全站检索沿用星图索引；直接命中爻辞时跳到对应的爻卡。 */
+import { searchCorpus } from './corpus.js';
 
 export function wireCmdk() {
   const root = document.getElementById('cmdk');
   if (!root) return;
   const input = root.querySelector('#cmdkInput');
   const list = root.querySelector('#cmdkList');
+  const closeButton = root.querySelector('button[data-cmdk-close]');
+  const status = document.createElement('p');
+  status.className = 'cmdk__status';
+  status.setAttribute('role', 'status');
+  list.before(status);
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('enterkeyhint', 'go');
   let results = [];
   let cursor = 0;
   let restore = null;
+  let siblings = [];
+  let composing = false;
 
-  function render() {
-    if (!results.length) {
-      list.innerHTML = '<li class="cmdk__empty">没有匹配的卦。试试卦名、拼音、成语，或「水火」这样的上下卦。</li>';
+  function select(index) {
+    const prev = list.children[cursor];
+    prev?.classList.remove('is-on');
+    prev?.setAttribute('aria-selected', 'false');
+    cursor = index;
+    const item = list.children[index];
+    if (!item) {
+      input.removeAttribute('aria-activedescendant');
       return;
     }
-    list.innerHTML = results.map((h, i) => `
-      <li class="cmdk__item${i === cursor ? ' is-on' : ''}" role="option" aria-selected="${i === cursor}" data-num="${h.num}">
-        <span class="cmdk__num">${String(h.num).padStart(2, '0')}</span>
-        <span class="cmdk__name">${h.full}</span>
-        <span class="cmdk__meta">${h.upper.name}${h.upper.nature}上 · ${h.lower.name}${h.lower.nature}下</span>
-        <span class="cmdk__theme">${h.theme}</span>
-      </li>`).join('');
-    list.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
+    item.classList.add('is-on');
+    item.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', item.id);
+    item.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 
   function search() {
     const q = input.value.trim();
-    const tri = q ? byTrigrams(q) : null;
-    results = (tri ?? searchHex(q)).slice(0, MAX);
-    cursor = 0;
-    render();
+    results = searchCorpus(q);
+    if (!q) results = results.slice(0, 8);
+    status.textContent = !q ? '试试「水火」「乾九二」或「曳其轮」' : results.length
+      ? `找到 ${results.length} 条结果` : '未找到匹配内容。试试卦号、卦名、拼音或一句爻辞。';
+    list.replaceChildren(...results.map(({ hex, label, excerpt }, i) => {
+      const item = document.createElement('li');
+      item.className = 'cmdk__item';
+      item.id = 'cmdk-result-' + i;
+      item.dataset.num = hex.num;
+      item.dataset.index = i;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', 'false');
+      const parts = { num: hex.slug, name: hex.full, meta: label, theme: excerpt };
+      for (const [part, text] of Object.entries(parts)) {
+        const el = document.createElement('span');
+        el.className = 'cmdk__' + part;
+        el.textContent = text;
+        item.append(el);
+      }
+      return item;
+    }));
+    list.hidden = !results.length;
+    input.setAttribute('aria-expanded', String(!list.hidden));
+    select(0);
   }
 
-  function open() {
+  function open(q = '') {
+    if (!root.hidden || document.querySelector('dialog[open]')) return;
     restore = document.activeElement;
+    siblings = [...root.parentElement.children].filter(el => el !== root && el instanceof HTMLElement && !el.inert);
+    siblings.forEach(el => { el.inert = true; });
     root.hidden = false;
-    input.value = '';
-    search();
+    input.value = q;
     input.focus();
+    search();
   }
+
   function close() {
     if (root.hidden) return;
     root.hidden = true;
-    restore?.focus?.();
-  }
-  function go() {
-    const h = results[cursor];
-    if (!h) return;
-    close();
-    location.hash = `#/gua/${h.num}`;
+    composing = false;
+    input.setAttribute('aria-expanded', 'false');
+    siblings.forEach(el => { el.inert = false; });
+    restore?.focus?.({ preventScroll: true });
   }
 
-  document.addEventListener('keydown', (e) => {
+  function go(i) {
+    const hit = results[i];
+    if (!hit) return;
+    close();
+    if (location.hash !== hit.href) {
+      location.hash = hit.href;
+      return;
+    }
+    // 同一路由不会触发 hashchange，重选时仍要回到相应位置。
+    const target = document.getElementById(hit.lineIndex === null ? 'stage' : 'li-' + hit.lineIndex);
+    target?.scrollIntoView({ block: hit.lineIndex === null ? 'start' : 'center' });
+    target?.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('keydown', e => {
+    // 中文候选词的方向键、回车及 Esc 交给输入法处理。
+    if (composing || e.isComposing || e.keyCode === 229) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (root.hidden) open(); else close();
       return;
     }
     if (root.hidden) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
-    else if (e.key === 'ArrowDown') {
+    if (e.key === 'Escape') {
       e.preventDefault();
-      if (results.length) cursor = (cursor + 1) % results.length;
-      render();
-    } else if (e.key === 'ArrowUp') {
+      close();
+    } else if (e.key === 'Tab') {
       e.preventDefault();
-      if (results.length) cursor = (cursor - 1 + results.length) % results.length;
-      render();
-    } else if (e.key === 'Enter') { e.preventDefault(); go(); }
+      (e.target === input && closeButton ? closeButton : input).focus();
+    } else if (e.target === input) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const n = results.length;
+        if (n) select((cursor + (e.key === 'ArrowDown' ? 1 : -1) + n) % n);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        go(cursor);
+      }
+    }
   });
 
-  input.addEventListener('input', search);
-  list.addEventListener('click', (e) => {
-    const item = e.target.closest('[data-num]');
-    if (!item) return;
-    const i = results.findIndex(h => String(h.num) === item.dataset.num);
-    if (i < 0) return;
-    cursor = i;
-    go();
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionend', () => { composing = false; search(); });
+  input.addEventListener('input', e => { if (!composing && !e.isComposing) search(); });
+  list.addEventListener('click', e => {
+    const item = e.target.closest('[data-index]');
+    if (item) go(Number(item.dataset.index));
   });
-  root.addEventListener('click', (e) => { if (e.target.closest('[data-cmdk-close]')) close(); });
-  document.querySelector('[data-act="cmdk"]')?.addEventListener('click', open);
+  root.addEventListener('click', e => { if (e.target.closest('[data-cmdk-close]')) close(); });
+  document.addEventListener('click', e => {
+    const trigger = e.target.closest('[data-act="cmdk"]');
+    if (trigger) open(trigger.dataset.query);
+  });
   window.addEventListener('hashchange', close);
 }

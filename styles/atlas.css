@@ -1,97 +1,203 @@
-/* ==========================================================================
-   万象星图 · 首页
-   ========================================================================== */
+/* 图谱区域。顶部引导由 home.css 管理。 */
+.atlas-index {
+  padding-bottom: 64px;
+  --atlas-tint: color-mix(in srgb, var(--ink) 76%, var(--paper));
+}
 
-.atlas-head {
+/* 先天圆图与研习录共用几何。选卦工具和图解在图外，不遮挡卦画。 */
+.atlas-wheel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 30px;
-  padding: clamp(34px, 5vw, 66px) 0 clamp(22px, 2.6vw, 34px);
-  border-bottom: 1px solid var(--rule-strong);
+  grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 36px);
+  padding: clamp(16px, 2vw, 28px);
+  margin-top: 16px;
+  background: color-mix(in srgb, var(--paper-raise) 75%, transparent);
 }
-.atlas-head__latin {
-  display: block;
-  font-family: var(--sans);
-  font-size: 10px;
-  letter-spacing: 0.46em;
-  color: var(--ink-3);
-  margin-bottom: 20px;
-  padding-left: 3px;
+[data-theme="night"]:not([data-calm]) .atlas-wheel {
+  background: linear-gradient(transparent 70%, #0a141c88),
+    #0a131c url("../assets/atlas.webp") center bottom / 100% 100% no-repeat;
+  --cin: #ff705a;
+  --ink: #f8f4ec;
+  --ink-soft: #e6ecf0;
 }
-.atlas-head h1 {
-  font-family: var(--serif-display);
-  font-size: clamp(46px, 8.4vw, 96px);
-  line-height: 0.98;
-  letter-spacing: 0.1em;
-  font-weight: 600;
+.wheel-wrap {
+  min-width: 0;
+  width: min(100%, clamp(440px, 68svh, 620px));
+  margin-inline: auto;
 }
-.atlas-head__side {
-  text-align: right;
-  font-family: var(--sans);
-  font-size: 11.5px;
-  letter-spacing: 0.12em;
-  color: var(--ink-3);
-  line-height: 2.1;
-  padding-bottom: 6px;
+.wheel {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-block: -4%;
 }
-.atlas-head__side b {
-  display: block;
+.wheel svg { width: 100%; height: 100%; }
+[data-theme="night"]:not([data-calm]) .wheel::after {
+  content: "";
+  position: absolute;
+  width: 7%;
+  aspect-ratio: 1;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  background: url("../assets/moon.webp") center / contain no-repeat;
+  filter: drop-shadow(0 0 12px #f5f4e787);
+  pointer-events: none;
+}
+.wheel__ring, .wheel__spoke {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: .85;
+}
+.wheel__ring--faint { stroke-dasharray: 1.7 4; }
+.wheel__spoke { stroke-width: .65; }
+.wheel__trigram, .wheel__cardinal, .node__name {
   font-family: var(--serif);
-  font-size: 30px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.wheel__trigram, .wheel__cardinal { font-size: 15px; }
+.wheel__chord {
+  stroke: var(--cin);
+  stroke-width: 1.45;
+  stroke-dasharray: 1;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-calm]) .wheel__chord.is-live { animation: chordtrace 480ms var(--ease-settle) both; }
+}
+@keyframes chordtrace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.node { cursor: pointer; }
+.node__hit { fill: transparent; }
+.node rect { fill: var(--ink-soft); transition: fill 160ms ease; }
+.node:hover rect, .node.is-active rect { fill: var(--cin); }
+.node.is-paired rect { fill: var(--ink); }
+/* SVG 节点的原生焦点框会连同卦名一起框住。点选只用朱砂标记，键盘焦点另加细圆环。 */
+.node:focus { outline: none; }
+.node.is-active .node__name { fill: var(--cin); }
+.node:focus-visible .node__hit { stroke: var(--cin); stroke-width: 1.5; }
+.node__name {
+  display: none;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+}
+.node.is-active .node__name, .node.is-paired .node__name { display: block; }
+.wheel-panel { min-width: 0; padding-block: 12px; }
+.wheel-question {
+  font-family: var(--serif-display);
+  font-size: clamp(25px, 2.5vw, 38px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .03em;
+  text-wrap: balance;
+  margin-block: .72em .38em;
   color: var(--ink);
-  line-height: 1.2;
+}
+.wheel-panel p { color: var(--ink-soft); font-size: 16px; line-height: 1.8; }
+.wheel-tools, .wheel-actions, .wheel-relations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 clamp(12px, 1.5vw, 22px);
+}
+.wheel-tools select, .wheel-tools a, .wheel-actions button,
+.wheel-actions a, .wheel-relations a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  font: 15px/1.5 var(--sans);
+  letter-spacing: .04em;
+  color: var(--ink);
+}
+.wheel-tools select {
+  min-width: 9em;
+  padding-inline: 10px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  border-radius: 2px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.wheel-actions { margin-top: 20px; }
+.wheel-actions .wheel-transform {
+  gap: 1em;
+  padding: 10px 18px;
+  color: #fffaf2;
+  background: #a93526;
+  border-radius: 2px;
+  font-size: 16px;
+  font-family: var(--serif);
+}
+.wheel-transform span { transition: transform 180ms var(--ease); }
+.wheel-transform:hover { background: #93291d; }
+.wheel-transform:hover span { transform: translateX(3px); }
+.wheel-read, .wheel-actions button, .wheel-relations a {
+  text-decoration: underline;
+  text-underline-offset: .34em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.wheel-read:hover, .wheel-actions button:hover, .wheel-relations a:hover,
+.atlas-stats a:hover { color: var(--cin); }
+.wheel-card {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  max-width: 26em;
+}
+.wheel-card p { font-size: 15px; margin-bottom: 8px; }
+.wheel-relations a { font-size: 14px; letter-spacing: 0; }
+
+/* 下方目录 */
+.atlas-head, .daily__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+.atlas-head { justify-content: space-between; padding-block: 22px 14px; }
+.atlas-head h2, .daily__head h2 { font-size: clamp(24px, 2.2vw, 32px); line-height: 1.45; letter-spacing: .08em; }
+.atlas-stats { display: flex; flex-wrap: wrap; gap: 20px; color: var(--atlas-tint); font: 14px/1.65 var(--sans); }
+.atlas-index .switch__item { min-height: 44px; font-size: 15px; color: var(--atlas-tint); }
+.atlas-index .switch__item.is-on { color: var(--ink); }
+.atlas-note { margin: 15px 0; font-size: 15px; color: var(--atlas-tint); }
+.atlas-order {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  border-top: 1px solid var(--rule-strong);
+  border-left: 1px solid var(--rule-faint);
 }
 
-/* ---------- 今日之象 ----------
-   按日期起的一卦，停在首页顶部。收起后写入档案，不再出现。 */
+/* 每日轮读 */
 .daily {
-  margin-top: clamp(18px, 2.4vw, 28px);
-  padding: 13px 18px 12px;
-  border: 1px solid var(--rule);
-  border-left: 2px solid var(--cin);
-  border-radius: 2px;
-  background: var(--paper-raise);
+  margin-top: clamp(28px, 5vw, 64px);
+  padding-top: 16px;
+  border-top: 1px solid var(--rule-strong);
 }
-.daily__head { display: flex; align-items: baseline; gap: 12px; }
-.daily__k { font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.2em; color: var(--cin); }
-.daily__date { font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.08em; color: var(--ink-3); }
-.daily__close {
-  margin-left: auto;
-  width: 22px;
-  height: 22px;
-  font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1;
-  color: var(--ink-3);
-  transition: color 180ms var(--ease);
+.daily__head { font-size: 14px; color: var(--atlas-tint); }
+.daily__head h2 { color: var(--ink); }
+.daily__head button { margin-left: auto; min-height: 44px; }
+.daily__body {
+  display: flex;
+  align-items: center;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding-block: 15px;
 }
-.daily__close:hover { color: var(--cin); }
-.daily__body { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
-.daily__hex { flex: none; color: var(--ink); }
-.daily__text { min-width: 0; }
-.daily__name { font-size: 22px; letter-spacing: 0.1em; color: var(--ink); }
-.daily__name:hover { color: var(--cin); }
-.daily__meta {
-  display: block;
-  margin-top: 2px;
-  font-family: var(--sans);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
-}
-.daily__meta a { color: var(--ink-2); border-bottom: 1px solid var(--rule); }
-.daily__meta a:hover { color: var(--cin); }
-.daily__line { margin-top: 6px; font-size: 16px; line-height: 1.8; letter-spacing: 0.04em; color: var(--ink-soft); }
-.daily__note {
-  margin-top: 8px;
-  font-family: var(--sans);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
-}
+.daily__name { font-size: 22px; letter-spacing: .06em; }
+.daily__body:hover .daily__name, .daily__head button:hover { color: var(--cin); }
+.daily__line { font-size: 19px; color: var(--ink-soft); }
+.daily__calc { max-width: 42em; font-size: 16px; line-height: 1.88; color: var(--ink-soft); }
+.daily__calc summary { cursor: pointer; width: fit-content; padding-block: 8px; color: var(--atlas-tint); }
+.daily__calc p, .daily__calc ol { margin-block: 10px; }
+.daily__calc ol { list-style: decimal; padding-left: 1.8em; }
+.daily__calc a { text-decoration: underline; text-underline-offset: .3em; }
 
 /* ---------- 十二消息卦环 ---------- */
 .xx-wrap { padding: 8px 0 0; }
@@ -144,59 +250,7 @@
   text-align: center;
 }
 
-/* ---------- 视角切换 ---------- */
-.atlas-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin-top: 0;
-}
-.atlas-tools {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 14px 0;
-}
-.searchbox {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.searchbox svg {
-  position: absolute;
-  left: 10px;
-  width: 13px;
-  height: 13px;
-  color: var(--ink-3);
-  pointer-events: none;
-}
-.searchbox input {
-  width: 208px;
-  padding: 7px 10px 7px 30px;
-  font-family: var(--sans);
-  font-size: 12.5px;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  transition: border-color 200ms var(--ease), width 260ms var(--ease);
-}
-.searchbox input:focus {
-  outline: none;
-  border-color: var(--cin-line);
-  width: 250px;
-}
-.searchbox input::placeholder { color: var(--ink-3); }
-
 /* ---------- 矩阵 ---------- */
-.atlas-body {
-  padding: clamp(26px, 4vw, 48px) 0 0;
-  position: relative;
-}
-
 .matrix-wrap {
   overflow-x: auto;
   padding-bottom: 4px;
@@ -307,18 +361,6 @@
   transition: color 200ms var(--ease);
 }
 .cell__hex { margin-top: auto; color: var(--ink-soft); opacity: 0.82; }
-.cell__dots {
-  display: flex;
-  gap: 3px;
-  margin-top: auto;
-}
-.cell__dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--rule-strong);
-}
-.cell__dot.is-on { background: var(--cin); }
 .cell__badge {
   position: absolute;
   top: 8px;
@@ -333,88 +375,6 @@
 .cell[data-level="mastered"] { background: color-mix(in srgb, var(--cin) 5%, transparent); }
 .cell.is-dim { opacity: 0.24; }
 .cell.is-hit { background: var(--cin-soft); }
-
-/* ---------- 圆图 ---------- */
-.wheel svg { width: 100%; height: 100%; overflow: visible; }
-
-/* ---------- 天行健：圆图自转 ----------
-   环、辐线、节点、连线一起转；标签各自反向自转，于是跟着自己的扇区走、字却始终正立。
-   180 秒一圈：慢到看不出在动，但盯着看一会儿就知道天在转。 */
-.wheel__spin {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  animation: wheelspin 180s linear infinite;
-}
-.wheel__spin text {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: wheelcounterspin 180s linear infinite;
-}
-@keyframes wheelspin { to { transform: rotate(360deg); } }
-@keyframes wheelcounterspin { to { transform: rotate(-360deg); } }
-
-/* 观者凝神则止：指针进入或焦点落在圆图上时停转。
-   不停的话外圈节点每秒漂移约 10px，鼠标停住不到一秒就滑出命中区了。 */
-.wheel-wrap:hover .wheel__spin,
-.wheel-wrap:hover .wheel__spin text,
-.wheel-wrap:focus-within .wheel__spin,
-.wheel-wrap:focus-within .wheel__spin text { animation-play-state: paused; }
-
-/* 指针视差：幅度压到 3px，方向随指针，命中区（r=9）不会因此跑掉 */
-.wheel {
-  translate: calc(var(--px, 0) * 3px) calc(var(--py, 0) * 3px);
-  transition: translate 260ms var(--ease);
-}
-
-/* 群星呼吸：每颗错峰，用 --i（该卦在圆周上的槽位）错开相位 */
-.node { animation: nodebreath 5.2s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -0.41s); }
-@keyframes nodebreath { from { opacity: 0.7; } to { opacity: 1; } }
-.node.is-active, .node.is-paired, .node:hover { animation: none; opacity: 1; }
-.node.is-paired rect { fill: var(--cin); opacity: 0.86; }
-.node.is-paired .node__hit { stroke: var(--cin-line); stroke-width: 1; }
-.wheel__ring { fill: none; stroke: var(--rule); stroke-width: 1; }
-.wheel__ring--faint { stroke: var(--rule-faint); stroke-dasharray: 1 5; }
-.wheel__spoke { stroke: var(--rule-faint); stroke-width: 1; }
-/* 错卦光迹：pathLength=1，于是 dasharray 用「整条线」作单位。
-   悬停时从这一端扫向对端，扫完留一条带光的朱砂细线。 */
-.wheel__chord {
-  fill: none;
-  stroke: var(--cin);
-  stroke-width: 1.1;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cin) 70%, transparent));
-}
-.wheel__chord.is-live { animation: chordtrace 620ms var(--ease-settle) both; }
-@keyframes chordtrace {
-  0%   { stroke-dashoffset: 1; opacity: 0.25; }
-  100% { stroke-dashoffset: 0; opacity: 0.9; }
-}
-.wheel__trigram {
-  font-family: var(--serif);
-  font-size: 13px;
-  fill: var(--ink-2);
-  text-anchor: middle;
-  dominant-baseline: middle;
-  letter-spacing: 0.1em;
-}
-.node { cursor: pointer; }
-.node__dot { fill: var(--ink); opacity: 0.78; transition: opacity 200ms var(--ease); }
-.node__lbl {
-  font-family: var(--serif);
-  font-size: 9.5px;
-  fill: var(--ink-2);
-  text-anchor: middle;
-  dominant-baseline: middle;
-  pointer-events: none;
-  transition: fill 200ms var(--ease);
-}
-.node__hit { fill: transparent; }
-.node.is-active .node__dot { fill: var(--cin); opacity: 1; }
-.node.is-active .node__lbl { fill: var(--cin); font-size: 11px; }
-.node.is-faded { opacity: 0.16; }
-.node:hover .node__dot { fill: var(--cin); opacity: 1; }
 
 .relrow {
   display: flex;
@@ -494,269 +454,167 @@
   flex: none;
 }
 
-/* ---------- 首页脚注 ---------- */
-.atlas-note {
-  margin-top: clamp(30px, 4vw, 52px);
-  padding-top: 20px;
-  border-top: 1px solid var(--rule);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 24px 40px;
-  font-size: 13px;
-  line-height: 1.9;
-  color: var(--ink-2);
-}
-.atlas-note b {
-  display: block;
-  font-family: var(--sans);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-  font-weight: 400;
-  margin-bottom: 5px;
-}
 
-@media (max-width: 900px) {
-  .wheel-wrap { grid-template-columns: minmax(0, 1fr); }
-  .wheel { max-width: 560px; }
+/* 小屏的主目录以顺读为默认，表格采用局部滚动，左侧下卦固定。 */
+.atlas-index .matrix__v, .atlas-index .matrix__corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+.atlas-index .cell, .atlas-index .palace__item { display: flex; min-width: 0; }
+.atlas-index .cell {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-content: center;
+  gap: 3px;
+  padding: 10px clamp(6px, 1vw, 18px);
+}
+.atlas-index .cell__num { font-size: 12px; }
+.atlas-index .cell__hex { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; }
+.atlas-index .cell__name { grid-area: 2 / 1; font-size: 18px; }
+.atlas-index .cell__badge { width: 4px; height: 4px; }
+.atlas-index :is(.cell__num, .matrix__h span, .matrix__h svg, .matrix__v, .palace__el, .palace__item .n, .palace__item .s, .xx__note) { color: var(--atlas-tint); }
+.atlas-index :is(.matrix__h span, .palace__el, .palace__item .n, .palace__item .s, .xx__note) { font-size: 12px; }
+.atlas-index .palace__item { min-height: 44px; align-items: center; }
+.atlas-index .palace__item .t { font-size: 16px; }
+.atlas-index .xx__zhi { fill: var(--atlas-tint); }
+.atlas-index .xx__name { fill: var(--ink-soft); }
+@media (max-width: 1199px) {
   .palaces { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .atlas-head { grid-template-columns: minmax(0, 1fr); }
-  .atlas-head__side { text-align: left; display: flex; gap: 26px; align-items: baseline; }
-  .atlas-head__side div b { display: inline; font-size: 20px; margin-right: 6px; }
+  .atlas-index .matrix .cell__hex { width: 19px; }
+  .atlas-index .matrix .cell__name { font-size: 16px; }
 }
-@media (max-width: 620px) {
-  .palaces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cell { min-height: 62px; padding: 7px 6px; }
-  .cell__hex { display: none; }
-  .cell__name { font-size: 14px; }
-  .matrix { min-width: 560px; grid-template-columns: 34px repeat(8, 1fr); }
-  .searchbox input { width: 150px; }
-  .searchbox input:focus { width: 180px; }
+@media (max-width: 980px) {
+  .atlas-order { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .atlas-index .matrix .cell__hex { display: none; }
+  .atlas-index .matrix .cell { padding: 9px; min-height: 68px; }
+  .atlas-index .matrix { min-width: 578px; }
 }
-
-/* ---------- 圆图（重制版） ----------
-   侧栏不再分栏，改为浮层；圆图独占整幅宽度，出血到视口两侧。
-   这是全站唯一的「仰观」时刻，其余四页守纸墨。 */
-.wheel-wrap {
-  position: relative;
-  display: block;
-  align-items: center;
-  /* 出血：抵消 .sheet--bleed 的内边距，图上不再有画框 */
-  margin-inline: calc(clamp(18px, 4vw, 52px) * -1);
-}
-.wheel {
-  position: relative;
-  max-width: none;
-  width: min(88vh, 100%);
-  aspect-ratio: 1;
-  margin: 0 auto;
-}
-.node__hit { fill: transparent; }
-.node g rect, .node rect { fill: var(--ink-soft); opacity: 0.62; transition: opacity 200ms var(--ease); }
-.node.is-taught rect { fill: var(--ink); opacity: 0.92; }
-.node:hover rect { fill: var(--cin); opacity: 1; }
-.node.is-active rect { fill: var(--cin); opacity: 1; }
-.node.is-active .node__hit { fill: var(--cin-soft); }
-.node:focus-visible { outline: none; }
-.node:focus-visible .node__hit { stroke: var(--cin); stroke-width: 1.2; }
-
-
-/* 星图页放宽容器：圆图可以出血，标题仍在栅格内 */
-.sheet--bleed {
-  max-width: 1560px;
-}
-
-.wheel__cardinal {
-  font-family: var(--serif);
-  font-size: 11px;
-  fill: var(--ink-3);
-  text-anchor: middle;
-  dominant-baseline: middle;
-  letter-spacing: 0.2em;
-  opacity: 0.75;
-}
-.node rect { opacity: 0.72; }
-
-/* 浮层：立于圆图右下，不占栏宽。选中即更新，位置不动。 */
-.wheel-card {
-  position: absolute;
-  right: clamp(6px, 2vw, 28px);
-  bottom: clamp(6px, 2vw, 24px);
-  z-index: 5;
-  width: 252px;
-  padding: 18px 18px 16px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  backdrop-filter: blur(14px) saturate(1.3);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  box-shadow: var(--shadow-lift);
-  transition: opacity 260ms var(--ease), transform 260ms var(--ease-settle);
-}
-.wheel-card[hidden] { display: none; }
-.wheel-card__close {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1;
-  color: var(--ink-3);
-  transition: color 180ms var(--ease);
-}
-.wheel-card__close:hover { color: var(--cin); }
-.wheel-card__title {
-  font-size: 19px;
-  letter-spacing: 0.06em;
-  line-height: 1.3;
-  padding-right: 18px;
-}
-.wheel-card__sub {
-  font-family: var(--sans);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: var(--ink-3);
-  margin: 3px 0 12px;
-}
-.wheel-card__hint {
-  margin-top: 16px;
-  font-size: 12.5px;
-  line-height: 1.9;
-  color: var(--ink-2);
-}
-.wheel-card__cta { margin-top: 15px; }
-.wheel-card .relrow { padding: 7px 0; font-size: 12px; }
-.wheel-card .relrow__k { font-size: 10px; }
-
-/* ---------- 先天圆图：占满首屏 ----------
-   圆是空的，四个角就是空的：题签居左上、统计居右上、检索居左下、
-   三视图开关居正下、浮层居右下。圆图因此独占整个首屏，
-   不必再被 96px 的大标题挤到折线以下。
-   只在够宽够高的屏幕上启用，窄屏回到原本的上下排布。 */
-@media (min-width: 1100px) and (min-height: 620px) {
-  .sheet--bleed.is-wheel {
-    max-width: none;
-    padding: 0;
-    position: relative;
-    min-height: calc(100vh - var(--rail-h));
-  }
-  .sheet--bleed.is-wheel .atlas-head {
-    position: absolute;
-    z-index: 6;
-    top: 26px;
-    left: clamp(18px, 4vw, 52px);
-    right: clamp(18px, 4vw, 52px);
-    padding: 0;
-    border: 0;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 24px;
-    /* 题签与统计都不交互。这一栏横跨整幅宽度、盖在圆图上半部之上，
-       不放开指针事件的话，上半圈的星点既点不到也停不了转。 */
-    pointer-events: none;
-  }
-  .sheet--bleed.is-wheel .atlas-head > div:first-child {
-    display: flex;
-    flex-direction: row-reverse;
-    align-items: flex-start;
+@media (max-width: 760px) {
+  .atlas-wheel {
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+    padding: 14px 10px;
   }
-  /* 题签：竖排，「万象星图」四字自上而下 */
-  .sheet--bleed.is-wheel .atlas-head h1 {
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    font-size: clamp(30px, 3vw, 42px);
-    line-height: 1;
-    letter-spacing: 0.26em;
-    margin: 0;
+  [data-theme="night"]:not([data-calm]) .atlas-wheel {
+    background-image: linear-gradient(transparent 55%, #0a141cdd), url("../assets/atlas.webp");
+    background-size: cover;
+    background-position: 32% bottom;
   }
-  .sheet--bleed.is-wheel .atlas-head__latin {
-    writing-mode: vertical-rl;
-    margin: 0;
-    padding: 3px 0 0;
-    letter-spacing: 0.4em;
-  }
-  .sheet--bleed.is-wheel .atlas-head__side {
-    display: flex;
-    gap: 26px;
-    align-items: baseline;
-    text-align: right;
-    padding: 0;
-  }
-  .sheet--bleed.is-wheel .atlas-head__side div b {
-    display: inline;
-    font-size: 22px;
-    margin-right: 6px;
-  }
-  /* 开关与检索脱离文档流，钉在首屏下方：罗盘居中，检索居左。
-     用 fixed 而非 absolute，是因为 .sheet 里还有页脚注释，
-     absolute 会把它们送到整页最底下而不是首屏最底下。 */
-  .sheet--bleed.is-wheel .atlas-bar { display: contents; }
-  .sheet--bleed.is-wheel .switch {
-    position: fixed;
-    z-index: 6;
-    left: 50%;
-    bottom: 26px;
-    transform: translateX(-50%);
-    border: 1px solid var(--rule-strong);
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--paper) 88%, transparent);
-    backdrop-filter: blur(12px) saturate(1.3);
-    -webkit-backdrop-filter: blur(12px) saturate(1.3);
-    box-shadow: var(--shadow-lift);
-  }
-  .sheet--bleed.is-wheel .atlas-tools {
-    position: fixed;
-    z-index: 6;
-    left: clamp(18px, 4vw, 52px);
-    bottom: 30px;
-    padding: 0;
-  }
-  .sheet--bleed.is-wheel .atlas-body { padding: 14px 0 0; }
-  .sheet--bleed.is-wheel .wheel-wrap { margin-inline: 0; position: static; }
-  .sheet--bleed.is-wheel .wheel {
-    width: min(calc(100vh - var(--rail-h) - 56px), 100%);
-    margin: 0 auto;
-  }
-  .sheet--bleed.is-wheel .wheel-card {
-    position: fixed;
-    right: clamp(18px, 4vw, 52px);
-    bottom: 26px;
-    width: 236px;
-  }
-  .sheet--bleed.is-wheel .atlas-note {
-    margin-inline: clamp(18px, 4vw, 52px);
-  }
-  /* 圆图独占首屏，今日之象收成右上角一张小卡 */
-  .sheet--bleed.is-wheel .daily {
-    position: fixed;
-    top: calc(var(--rail-h) + 104px);
-    right: clamp(18px, 4vw, 52px);
-    z-index: 6;
-    width: 264px;
-    margin: 0;
-    padding: 11px 14px 10px;
-  }
-  .sheet--bleed.is-wheel .daily__body { gap: 12px; margin-top: 8px; }
-  .sheet--bleed.is-wheel .daily__name { font-size: 18px; }
-  .sheet--bleed.is-wheel .daily__line { font-size: 13.5px; line-height: 1.7; }
-  .sheet--bleed.is-wheel .daily__note { display: none; }
+  .wheel-wrap, .wheel-panel { width: min(100%, 420px); margin-inline: auto; }
+  .wheel-panel { padding: 0 4px 6px; }
+  .wheel-question { font-size: clamp(21px, 5.6vw, 26px); margin-block: 14px 4px; }
+  .wheel-panel p { font-size: 15px; }
+  .wheel-actions { margin-top: 12px; }
+  .wheel-actions .wheel-transform { padding-inline: 12px; }
+  .node__name { font-size: 28px; }
+  .atlas-order { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .atlas-index .switch { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .atlas-index .switch__item { padding: 9px 0; justify-content: center; font-size: clamp(13px, 3.7vw, 15px); letter-spacing: 0; }
+  .atlas-index .cell { min-height: 72px; padding-inline: 8px; }
+  .atlas-index .cell__name { font-size: 16px; }
+  .atlas-index .cell__hex { width: 19px; }
+  .atlas-index .xx__zhi { font-size: 20px; }
+  .atlas-index .xx__name { font-size: 24px; }
+  .daily__head { gap: 5px 12px; }
+  .daily__head span { font-size: 12px; }
+}
+@media (max-width: 610px) {
+  .palaces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 349px) {
+  .atlas-index .switch__item { font-size: 13px; }
+  .atlas-index .cell { padding-inline: 6px; }
+  .atlas-index .cell__hex { width: 16px; }
+  .wheel-tools, .wheel-actions { gap: 0 10px; }
+  .wheel-actions .wheel-transform { padding-inline: 10px; gap: .6em; }
+  .daily__head span { order: 3; flex-basis: 100%; }
 }
 
-@media (max-width: 900px) {
-  /* 窄屏没有余量做浮层，回到夹在圆图下方的一栏 */
-  .wheel-wrap { margin-inline: 0; }
-  .wheel { width: 100%; max-width: 560px; }
-  .wheel-card {
-    position: static;
-    width: auto;
-    margin-top: 22px;
-    box-shadow: none;
-  }
-  .wheel-card__close { display: none; }
+/* 目录与八经卦共用同一个组合练习 */
+.atlas-method, .atlas-filter, .tri-picker, .tri-outcome {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
 }
+.atlas-method { justify-content: space-between; margin-block: 14px; gap: 10px 24px; }
+.atlas-method .atlas-note { margin: 0; }
+.atlas-filter { gap: 8px; font: 14px/1.6 var(--sans); }
+.atlas-filter input, .tri-picker select, .tri-picker button {
+  min-height: 44px;
+  color: var(--ink);
+  font: 16px/1.4 var(--sans);
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  padding-inline: 10px;
+}
+.atlas-filter input { width: 11em; }
+.atlas-filter input::placeholder { color: var(--atlas-tint); }
+.atlas-index .cell.is-dim:is(:focus-visible,:hover) { opacity: 1; }
+.tri-picker {
+  gap: 10px 22px;
+  padding: 16px;
+  margin: 14px 0 24px;
+  background: var(--paper-sunk);
+  font-size: 16px;
+}
+.tri-picker label { display: inline-flex; gap: 10px; align-items: center; }
+.tri-picker select { cursor: pointer; }
+.tri-picker button { background: transparent; font-size: 14px; }
+.tri-picker button:hover { border-color: var(--cin); color: var(--cin); }
+.tri-outcome { gap: 0 16px; }
+.tri-outcome a { display: inline-flex; align-items: center; min-height: 44px; }
+.tri-outcome a:last-child { font-size: 14px; color: var(--cin); }
+.tri-outcome a:hover, .sheet--palette a:not(.crumb a) { text-decoration: underline; text-underline-offset: .3em; }
+.jing-practice { padding-block: 30px 8px; }
+.jing-practice p, .jing-evidence, .sheet--palette .diagram figcaption {
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.85;
+  max-width: 48em;
+}
+.sheet--palette .tri-match {
+  color: var(--ink);
+  padding: 5px 0;
+  min-height: 44px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+.sheet--palette .tri-match:hover { color: var(--cin); }
+.sheet--palette .tri :is(.tri__no, .tri__body, .tri__nature, .tri__row span) { color: var(--ink-soft); }
+.sheet--palette .tri :is(.tri__no, .tri__nature) { font-size: 13px; }
+@media (max-width: 660px) {
+  .tri-picker { padding: 12px; gap: 6px 10px; }
+  .tri-picker label { flex: 1; min-width: 108px; gap: 4px; font-size: 14px; }
+  .tri-picker select { padding-inline: 3px; flex: 1; }
+  .tri-picker button { padding-inline: 6px; }
+  .tri-outcome { gap: 0 10px; }
+}
+
+/* 64 个节点在窄屏上会互相挤压，先选下卦所在扇区，再以文字按钮确认。 */
+.wheel__sector { display: none; fill: none; stroke: transparent; stroke-width: 82; }
+@media (pointer: coarse), (max-width: 760px) {
+  .wheel__sector { display: block; pointer-events: stroke; cursor: pointer; }
+}
+.wheel-choices:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 6px 8px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  position: relative;
+}
+.wheel-choices div {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.wheel-choices button { padding: 0; min-height: 44px; min-width: 44px; }
+.wheel-choices [data-pick-num] { background: var(--paper-sunk); }
+.wheel-choices [aria-pressed="true"] { color: var(--cin); text-decoration: underline; }

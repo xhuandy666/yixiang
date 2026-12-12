@@ -1,0 +1,234 @@
+/* 版面沿用四时纸墨。小字按不透明纸底校正，印色只给正在读的爻。 */
+:root { --ink-3: #59564f; --jade: #194550; --rail-h: clamp(62px, 5vw, 76px); }
+[data-sky="dawn"] { --ink-3: #525b5f; }
+[data-sky="dusk"] { --ink-3: #635549; }
+[data-theme="night"] { --ink-3: #a9b5c4; --jade: #a6cfda; --cin: #f18371; }
+[data-page="lesson"][data-sky="noon"], [data-page="compare"][data-sky="noon"] { --paper: #f9f2e6; --ink:#1e1a15; --cin:#ad3020; }
+html[data-calm] {scroll-behavior:auto}
+:where(.folio,.parallel) [hidden] {display:none!important}
+#stage:focus {outline:none}
+.rail {gap:clamp(26px,6vw,108px);padding-inline:4.25vw}
+.brand__seal {width:clamp(29px,2.6vw,40px);height:clamp(29px,2.6vw,40px);font:500 clamp(17px,1.6vw,24px) var(--serif)}
+.brand__name {font:700 clamp(21px,2.05vw,32px) var(--serif);letter-spacing:.08em}
+.brand__latin,.rail__menu,.rail .cmdk__key {display:none}
+.rail__nav {gap:clamp(24px,3.3vw,56px);height:100%;overflow:visible}
+.navlink {height:100%;display:flex;align-items:center;position:relative;font:500 clamp(16px,1.46vw,23px)/1.25 var(--serif);letter-spacing:.12em;padding:0;color:var(--ink)}
+.navlink[data-nav="guide"],.navlink[data-nav="jing"] {font-size:clamp(14px,1.15vw,19px);color:var(--ink-3)}
+.navlink[data-nav="jing"] {margin-left:auto}
+.rail .cmdk__trigger,.rail .skyctl .skyctl__btn {display:inline-flex;justify-content:center;align-items:center;min-width:44px;height:44px;border:0;color:var(--ink)}
+.rail .iconbtn svg {width:clamp(20px,1.9vw,28px);height:auto}
+.rail__tools {gap:16px}
+.rail__tools .skyctl {border-left:1px solid var(--rule-strong);padding-left:12px}
+.skyctl__item {min-height:44px;font-size:14px}
+.rail .skyctl__char {display:none}
+.rail .skyctl__menu {min-width:240px}
+.source-link,.reader .source-note,.reader .text-notes cite,.source-label {font-size:14px}
+.readnav__item,.readnav__mode button {font-size:14px;min-height:36px}
+.readnav__item {display:flex;align-items:center}
+@media(max-width:920px) {
+  .rail {gap:10px;padding-inline:16px}
+  .rail__menu {display:block;order:2;min-width:48px;height:44px;font-size:16px}
+  .rail__tools {margin-left:auto;gap:4px}
+  .rail__tools .skyctl {padding:0;border:0}
+  .rail__nav {display:none;position:absolute;left:0;top:100%;width:100%;height:auto;background:var(--paper-raise);padding:12px 16px 18px;box-shadow:var(--shadow-lift);gap:8px;mask-image:none;-webkit-mask-image:none}
+  .rail__menu[aria-expanded="true"] + .rail__nav {display:grid;grid-template-columns:repeat(3,1fr)}
+  .rail .navlink {height:48px;justify-content:center;font-size:16px;margin:0}
+}
+@media(max-width:400px) {
+  .rail {gap:4px;padding-inline:12px}.brand {gap:6px}.brand__name {font-size:20px;padding:0}
+}
+
+/* 研读：爻线跟随底本，图与笺分开，不在插画上叠正文。 */
+.folio {display:grid;grid-template-columns:43.2% minmax(0,1fr);max-width:1360px;margin:auto;--pad:clamp(28px,3.6vw,52px)}
+.folio-plate {position:sticky;top:var(--rail-h);height:calc(100svh - var(--rail-h));min-height:510px;max-height:940px;align-self:start;isolation:isolate;overflow:hidden;
+  background:color-mix(in srgb,var(--paper) 97%,var(--earth) 3%)}
+.folio-etch {position:absolute;z-index:-1;bottom:0;width:100%;height:48%;background:url(../assets/reading.webp) center 65% / cover no-repeat;mix-blend-mode:multiply;
+  mask-image:linear-gradient(transparent 0%,black 26%)}
+[data-theme="night"] .folio-etch,[data-theme="night"] .parallel-scene {mix-blend-mode:screen;filter:grayscale(1) invert(1) sepia(.3) hue-rotate(157deg) brightness(1.24)}
+.folio-caption {position:absolute;bottom:3%;width:100%;text-align:center;font-size:clamp(16px,1.38vw,19px);letter-spacing:.2em;font-weight:600;text-shadow:0 0 6px var(--paper)}
+.folio-symbol {position:relative;max-width:100%;aspect-ratio:300 / 337}
+.folio-plate .folio-symbol {position:absolute;width:min(40%,max(210px,29svh));left:51%;top:38%;transform:translate(-50%,-50%);color:var(--ink)}
+.folio-symbol svg {width:100%;height:auto;overflow:visible}
+.selected-stroke {color:var(--cin)}
+.folio-symbol nav {position:absolute;inset:-6.08% -5%;display:flex;flex-direction:column-reverse}
+.folio-symbol nav a {display:flex;align-items:center;height:16.666667%;position:relative}
+.folio-symbol nav a span {position:absolute;right:104%;white-space:nowrap;opacity:0;transition:opacity 140ms;font-size:clamp(17px,1.53vw,22px);font-weight:600;color:var(--cin);letter-spacing:.05em}
+.folio-symbol nav a[aria-current] span,.folio-symbol nav a:is(:focus-visible,:hover) span {opacity:1}
+.folio-symbol nav a[aria-current]::after {position:absolute;content:'';width:95%;left:95.4%;height:1px;background:var(--cin);opacity:.65;pointer-events:none}
+.folio-symbol nav a:hover {background:var(--cin-soft)}
+.folio-copy {padding:clamp(24px,4.1svh,48px) var(--pad) 45px;min-width:0;font-size:clamp(18px,1.43vw,21px);line-height:1.75}
+.folio-top,.folio-line,.folio-tabs,.folio-links,.folio-actions,.parallel-actions {display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+.folio-top,.folio-line {justify-content:space-between}
+.folio-top {font-size:.9em;letter-spacing:.16em}
+.folio-top a+a,.folio-line span,.folio-links a:not(.folio-forward),.folio-actions,.folio-guide,.folio-status {font:14px/1.7 var(--sans);color:var(--ink-3);letter-spacing:.035em}
+.folio h1 {font:inherit;letter-spacing:inherit}
+.folio-title {display:flex;align-items:center;gap:.38em;font-size:clamp(36px,3.45vw,48px);line-height:1.27;letter-spacing:.05em;font-weight:600;margin:.24em 0 .36em;padding-bottom:.34em;border-bottom:1px solid var(--rule-strong)}
+.folio .folio-seal {font:500 .4em var(--serif);color:var(--cin);width:1.48em;height:1.48em;letter-spacing:0;line-height:1;padding:0;text-align:center;position:relative}
+.folio .folio-seal.is-pressed {color:#fff}
+.folio-line b {color:var(--cin);font-size:1.08em;font-weight:600;letter-spacing:.08em}
+.folio-words {font-size:clamp(25px,2.25vw,32px);line-height:1.6;font-weight:600;letter-spacing:.02em}
+.folio-image {font-size:.96em;margin-top:.34em;color:var(--ink-soft)}
+.folio .gloss {color:inherit;border-bottom-color:var(--rule-strong)}
+.folio .gloss:hover,.folio .gloss.is-open {color:var(--cin)}
+.folio-plain {margin-top:clamp(16px,2.6svh,27px)}
+.folio-copy h2 {font:500 clamp(16px,1.24vw,18px)/1.6 var(--serif);letter-spacing:.06em;margin-bottom:.12em}
+.folio-schools,.folio-think {border-top:1px solid var(--rule-strong);margin-top:clamp(16px,3.1svh,32px);padding-top:clamp(13px,1.65svh,25px)}
+.folio-tabs {gap:clamp(16px,2.5vw,36px)}
+.folio-tabs h2 {margin:0 .45em 0 0}
+.folio-tabs button {font:500 clamp(17px,1.35vw,19px)/1.7 var(--serif);min-height:44px;padding:0 3px;border-bottom:2px solid transparent;color:var(--ink-3)}
+.folio-tabs button[aria-pressed="true"] {border-color:var(--cin);color:var(--ink);font-weight:700}
+.folio-quote {margin:clamp(10px,1.8svh,20px) 0 0;animation:quote-in 150ms ease-out}
+@keyframes quote-in {from{opacity:.25}to{opacity:1}}
+.folio-quote p {font-weight:500;line-height:1.72;font-size:1em}
+.folio-quote cite {font:normal clamp(15px,1.16vw,17px)/1.7 var(--serif);color:var(--ink-3);display:flex;align-items:baseline;gap:6px 1.1em;flex-wrap:wrap;margin-top:.66em}
+.parallel-credit a,.parallel-actions button:not(.jade){text-decoration:underline;text-underline-offset:.3em;text-decoration-color:currentColor}
+.folio-links {margin:clamp(18px,3.4svh,34px) 0 14px;gap:14px 30px}
+.folio-forward {color:var(--cin);font-size:clamp(18px,1.45vw,21px);font-weight:600;letter-spacing:.05em}
+.folio-actions button,.folio-actions a {min-height:40px;display:inline-flex;align-items:center;padding:0}
+.folio-actions {font-size:16px;color:var(--ink)}
+.folio-actions [aria-pressed=true],.folio :is(button,a):hover,.parallel a:hover {color:var(--cin)}
+.folio-guide {border-top:1px solid var(--rule);margin-top:16px;padding-top:12px}
+.folio-guide summary {cursor:pointer;min-height:38px}
+.folio-guide p {padding-block:5px}
+#lessonNote textarea {width:100%;background:var(--paper-raise);color:var(--ink);border:1px solid var(--rule-strong);padding:12px;font:17px/1.8 var(--serif)}
+.folio-status {font-size:14px;min-height:1.5em}
+
+/* 同句对读。原文采用两列对齐，相同的句首与不同的判断分别提示。 */
+.parallel {max-width:1220px;margin:auto;padding:clamp(20px,3svh,36px) 0 64px;isolation:isolate;--pair-pad:clamp(32px,4.3vw,62px)}
+.parallel header {text-align:center;position:relative;z-index:1;pointer-events:none}
+.parallel-kicker {display:flex;align-items:center;justify-content:center;gap:20px;font-size:clamp(17px,1.45vw,21px);color:var(--cin);font-weight:600;letter-spacing:.14em}
+.parallel-kicker::before,.parallel-kicker::after {content:'';height:1px;background:currentColor;width:1.7em}
+.parallel h1 {font:600 clamp(32px,3.28vw,46px)/1.35 var(--serif);letter-spacing:.08em;margin-top:.21em}
+.parallel-scene {width:100%;height:min(24vw,clamp(244px,33svh,300px));margin-top:4px;background:url(../assets/compare.webp) center 70% / cover no-repeat;
+  mix-blend-mode:multiply;mask-image:linear-gradient(transparent,black 15%,black 93%,transparent),linear-gradient(90deg,transparent,black 6%,black 94%,transparent);mask-composite:intersect;
+}
+.parallel-pair {display:grid;grid-template-columns:1fr 1fr;margin:clamp(18px,3svh,32px) 0 0;scroll-margin-top:20px}
+.parallel-side {padding:0 var(--pair-pad);min-width:0;position:relative}
+.parallel-side+.parallel-side {border-left:1px solid var(--rule-strong)}
+.parallel-side+.parallel-side::before {content:"对";position:absolute;top:clamp(45px,4.1vw,56px);left:0;transform:translateX(-50%);border-radius:50%;background:var(--cin);color:var(--paper);font-size:clamp(15px,1.24vw,18px);width:1.85em;text-align:center;line-height:1.85}
+.parallel-side h2 {font:600 clamp(18px,1.58vw,22px)/1.5 var(--serif);letter-spacing:.05em}
+.parallel-side h2 span {font-family:Georgia,serif}
+.parallel-line {font-size:clamp(23px,2.62vw,35px);line-height:1.5;font-weight:600;letter-spacing:.02em;margin:.3em 0}
+.parallel-line em {font-style:normal;color:var(--cin)}
+.parallel-line u {text-decoration:underline var(--jade) .043em;text-underline-offset:.18em}
+.parallel-plain,.parallel .folio-quote {font-size:clamp(18px,1.48vw,21px);line-height:1.65}
+.parallel-pos {display:grid;align-items:center;grid-template-columns:25% 1fr;gap:7%;padding-block:25px;border-top:1px solid var(--rule);margin-top:20px}
+.parallel-pos .folio-words{display:none}
+.parallel-image,.parallel-pos .folio-image {font-size:18px}
+.parallel-side h3 {font:600 20px var(--serif)}
+.parallel-notes {margin-top:26px;padding-top:24px;border-top:1px solid var(--rule)}
+.parallel-notes h4 {font-size:16px;color:var(--cin);margin-top:24px}
+.parallel-notes .folio-quote {margin-top:6px;font-size:18px}
+.parallel-notes .folio-quote cite {font-size:15px}
+.parallel-actions,.recall>div {justify-content:center;gap:35px;margin-top:clamp(20px,3.6svh,38px);font-size:clamp(17px,1.38vw,19px)}
+.parallel button {min-height:48px}
+.parallel .jade,.recall button,.recall a {display:inline-flex;align-items:center;justify-content:center;line-height:1.4;min-height:52px;padding:.7em 1.82em;border-radius:4px;letter-spacing:.08em;background:var(--jade);color:var(--paper);transition:transform .18s ease}
+.parallel .jade:hover,.recall button:hover {transform:translateY(-2px)}
+.parallel-more {max-width:840px;width:91%;margin:clamp(32px,5.2svh,56px) auto 0;padding-top:30px;border-top:1px solid var(--rule);font-size:19px}
+.parallel-more b {color:var(--cin);font-size:15px;font-weight:500}
+.parallel-credit {margin-top:12px;font:14px/1.9 var(--sans);color:var(--ink-3)}
+.recall {text-align:center;margin:28px auto 0;max-width:88%;font-size:clamp(18px,1.5vw,21px)}
+.recall>div {display:flex;flex-wrap:wrap;gap:14px;margin:18px 0}
+.recall [aria-pressed=false] {opacity:.65}
+.recall-result {margin-top:22px}
+.recall .jade,.recall a {margin-top:16px;font-size:16px}
+.recall a:hover {color:var(--paper)}
+.recall-result:focus {outline:none}
+@media (max-width:820px) {
+  .folio {display:flex;flex-direction:column;--pad:6vw}
+  .folio-plate {position:relative;top:auto;width:100%;height:248px;min-height:0}
+  .folio-etch {height:100%;width:100%;background-size:cover;background-position:70% 66%;mask-image:linear-gradient(to right,transparent 22%,black 100%)}
+  .folio-plate .folio-symbol {width:min(38vw,158px);top:50%;left:33%}
+  .folio-symbol nav a span {font-size:16px;right:100%}
+  .folio-symbol nav a[aria-current]::after {width:15%}
+  .folio-caption {font-size:16px;width:42%;left:auto;right:0;bottom:8%}
+  .folio-copy {font-size:18px;padding-top:20px}
+  .folio-words,.folio-image,.parallel-line {text-wrap:balance;line-break:strict}
+  .folio-title {font-size:34px}
+  .folio-quote {margin-top:12px}
+  .folio-tabs {gap:15px}
+  .folio-tabs h2 {margin-right:0}
+  .folio-links {margin:20px 0}
+  .folio-top {font-size:16px}
+  .parallel {padding-top:22px}
+  .parallel h1 {font-size:clamp(23px,6.25vw,34px)}
+  .parallel-scene {height:29vw;margin-top:0;mask-image:linear-gradient(transparent,black 14%,black 94%,transparent)}
+  .parallel-pair {display:block;margin:0}
+  .parallel-side {padding:18px 6vw 22px}
+  .parallel-side+.parallel-side {border-left:0;border-top:1px solid var(--rule)}
+  .parallel-side+.parallel-side::before{content:none}
+  .parallel-line {font-size:clamp(22px,6.6vw,30px);margin:.33em 0}
+  .parallel-actions {margin-top:10px;gap:14px}
+  .parallel-more {margin-top:34px;width:88%;font-size:17px}
+  .parallel .jade {padding:.8em 1em}
+  .parallel h2 {font-size:19px}
+  .parallel-pos,.parallel-notes {margin-top:15px;padding-block:15px}
+}
+@media (max-width:370px) {
+  .folio-plate .folio-symbol {width:126px;left:36%}
+  .folio-words {font-size:clamp(23px,7.4vw,25px)}
+  .folio-symbol nav a[aria-current]::after {display:none}
+  .folio-tabs {gap:9px}.folio-tabs button {font-size:16px}
+  .folio-links {gap:15px}
+  .parallel-actions {font-size:16px;gap:8px}
+  .parallel-plain {font-size:16px}
+}
+/* 普通卦页也提供从初爻起读的顺序，并把单爻结果留在点击位置。 */
+#mobileChapter {border:0;color:var(--ink);font:15px var(--sans);min-height:44px;max-width:66px;background:var(--paper)}
+.pilot-shortcuts,.bian-preview:not(:empty) {display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;color:var(--cin);font:15px/1.6 var(--sans);margin-top:16px}
+.pilot-shortcuts a,.bian-preview a,.order-by-line {min-height:40px;text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center}
+.order-by-line {margin-left:auto;font:14px var(--sans);color:var(--ink-3)}
+.is-vertical :is(.pilot-shortcuts,.order-by-line,.source-variant) {display:none}
+.bian-preview:not(:empty) {background:var(--paper-sunk);border-left:2px solid var(--cin);padding:8px 14px}
+button.relrow {width:100%;min-height:48px}
+button.relrow[aria-pressed=true] {color:var(--cin);background:var(--cin-soft)}
+.canvas__topline {font-size:12px;letter-spacing:.03em}
+#canvasState {font-weight:600;color:var(--ink)}
+.gua-stage .ltog {width:32px;height:32px}
+.gua-stage .lrow {padding-block:6px}
+@media (min-width:981px) {
+  .gua-stage {max-height:calc(100dvh - var(--rail-h) - 30px);overflow:auto;overscroll-behavior:auto;scrollbar-width:thin}
+  .gua-stage > * {flex-shrink:0}
+}
+@media (max-width:980px) {
+  .reader .readnav {display:none}
+  .gua-strip {gap:10px;height:56px}
+  .gua-strip__btn {margin:0;min-height:44px;padding:0 10px}
+  .gua-strip__info {flex:1}
+  .gua-grid .canvas,.reader .sec {scroll-margin-top:56px}
+  .gua-stage .ltog {width:44px;height:44px}
+  .gua-stage .lrow {padding:2px 0;grid-template-columns:40px minmax(0,1fr) 44px}
+  .gua-stage .lrow__act {opacity:1}
+  .gua-stage .tool {min-height:40px}
+  .reader .li__tools button {min-height:44px}
+  .gua-strip__name {letter-spacing:.02em}
+  .gua-grid .canvas__topline {gap:4px;font-size:11px}
+  .pilot-shortcuts {gap:10px 20px}
+}
+@media(max-width:530px){.gua-strip__meta{display:none}.gua-strip{padding:0}.gua-strip__btn{font-size:13px}}
+@media(max-width:370px){.gua-strip__hex{display:none}.gua-strip{gap:5px}.gua-grid .canvas__topline{letter-spacing:0}}
+
+
+.folio .folio-seal::before {content:"";position:absolute;inset:-8px}
+.folio .folio-plate:has(a:focus-visible) a[aria-current]:not(:focus-visible) span {opacity:.65}
+@media(max-height:800px) and (min-width:821px) {
+  .folio-copy {padding-top:22px;font-size:clamp(18px,1.36vw,19px)}
+  .folio-title {font-size:clamp(36px,3.25vw,44px)}
+  .folio-words {font-size:clamp(25px,2.17vw,30px)}
+  .folio-plain,.folio-schools,.folio-think,.folio-links {margin-top:16px}
+  .folio-quote cite {margin-top:7px}
+  .parallel h1 {font-size:clamp(32px,3.22vw,43px);margin-top:4px}
+  .parallel-pair {margin-top:20px}
+  .parallel-actions {margin-top:24px}
+}
+@media(max-width:820px) {
+  .folio-plate .folio-symbol nav {inset:-6% -8%}
+  .folio-plate .folio-symbol nav a span {right:99%}
+  .folio-plate .folio-symbol nav a {min-height:0}
+  .folio-tabs button {min-width:44px}
+  .folio-actions button,.folio-actions a {min-height:44px}
+}
+.bian-preview a:hover,.folio-top a:focus-visible {text-decoration:underline}
+#sec-bian .relrow__k,#sec-bian .relrow__v {font-size:14px}
+.folio .folio-forward:focus-visible {outline-offset:3px}
+.folio-guide summary {touch-action:manipulation}

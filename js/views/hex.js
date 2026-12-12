@@ -3,6 +3,7 @@
    ============================================================================= */
 
 import { getHex } from '../corpus.js';
+import { variantHTML } from '../sources.js';
 import {
   SOURCE_LINES, hexSvg, hexDom, trigramSvg, annotate, lineTitle, gongLabel, pad2,
   isDangWei, isZhong, isYing, isShi, isYingPos, changeLine, HEX_BY_BITS, xianCoords,
@@ -17,15 +18,14 @@ const S = {
   showPersp: true,
   num: null,
   scrollLine: null,   // 右栏滚动到哪一爻，左栏就亮哪一爻
-  lineNames: ['yao-0', 'yao-1', 'yao-2', 'yao-3', 'yao-4', 'yao-5'], // 供卦变飞行的 view-transition-name
 };
 
 /* 爻线形变。阳→阴：自中线裂开；阴→阳：两段先合拢，动画结束后并为一段。
-   两种情形都保留 view-transition-name，卦变飞行时名字不会被冲掉。 */
+   静态模式直接使用目标爻。 */
 function morphBar(bar, i, fromYang) {
   const toYang = S.bits[i] === '1';
   clearTimeout(bar._morph);
-  if (fromYang === toYang) {
+  if (fromYang === toYang || document.documentElement.dataset.calm === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     bar.className = `lbar lbar--${toYang ? 'yang' : 'yin'}`;
     bar.innerHTML = toYang ? '<i class="lbar__seg"></i>' : '<i class="lbar__seg"></i><i class="lbar__seg"></i>';
     return;
@@ -45,10 +45,10 @@ function morphBar(bar, i, fromYang) {
 
 const ORDER = ['象', '辞', '爻', '变', '记'];
 
-export default function renderHex({ num, Store, lineNames }) {
+export default function renderHex({ num, Store }) {
   const h = getHex(num);
   if (!h) {
-    return { html: `<div class="sheet" style="padding:80px 0"><h1 class="masthead__title">未找到此卦</h1><p class="masthead__sub">请从星图重新选择。</p><p style="margin-top:22px"><a class="btn" href="#/">返回万象星图</a></p></div>`, after: () => {} };
+    return { html: `<div class="sheet" style="padding:80px 0"><h1 class="masthead__title">未找到此卦</h1><p class="masthead__sub">请从图谱重新选择。</p><p style="margin-top:22px"><a class="btn" href="#/atlas">返回图谱</a></p></div>`, after: () => {} };
   }
   S.bits = h.bits;
   S.changed = [];
@@ -56,7 +56,7 @@ export default function renderHex({ num, Store, lineNames }) {
   S.focus = null;
   S.scrollLine = null;
   S.num = num;
-  if (Array.isArray(lineNames) && lineNames.length === 6) S.lineNames = lineNames;
+  S.mode = 'full';
   Store.touch(num);
   const lv = Store.levelOf(num);
   const collected = Store.isCollected(num);
@@ -64,7 +64,7 @@ export default function renderHex({ num, Store, lineNames }) {
   const html = `
   <div class="sheet">
     <nav class="crumb" aria-label="位置">
-      <a href="#/">万象星图</a><span class="crumb__sep">/</span>
+      <a href="#/atlas">六十四卦图谱</a><span class="crumb__sep">/</span>
       <span>第 ${pad2(num)} 卦</span>
     </nav>
 
@@ -74,6 +74,11 @@ export default function renderHex({ num, Store, lineNames }) {
         <span class="gua-strip__name">${h.full}</span>
         <span class="gua-strip__meta">第 ${pad2(h.num)} 卦 · ${h.shi}</span>
       </span>
+      <select id="mobileChapter" aria-label="跳转章节">
+        <option value="">章节</option><option value="xiang">大象</option><option value="ci">卦辞</option>
+        <option value="yao">六爻</option><option value="bian">卦变</option><option value="ji">札记</option>
+        <option value="ancient">古籍竖排</option>
+      </select>
       <button class="btn gua-strip__btn" type="button" data-act="expand" aria-expanded="true">收起六爻</button>
     </div>
 
@@ -106,6 +111,7 @@ export default function renderHex({ num, Store, lineNames }) {
               data-seal="${num}" aria-pressed="${collected}"
               aria-label="${collected ? '撤下印章' : '盖上印章，收入研习录'}">${h.name}</button>
           </div>
+          ${[63,64].includes(num)?`<div class="pilot-shortcuts"><a href="#/lesson/${num}/${num===63?1:2}">逐爻研读 →</a><a href="#/compare">同句对读 · 曳其輪</a></div>`:''}
         </header>
         <section class="sec" id="sec-xiang">${xiangHTML(h)}</section>
         <section class="sec" id="sec-ci">${ciHTML(h)}</section>
@@ -127,7 +133,7 @@ function stageHTML(h, Store, lv) {
       <div class="canvas__topline">
         <span>六爻 · 自下而上</span>
         <button class="tool" type="button" id="perspective" aria-controls="factsPanel" aria-pressed="${S.showPersp}">数理透视</button>
-        <span id="canvasState">本卦</span>
+        <span id="canvasState" role="status">本卦</span>
       </div>
       <div class="lines" id="lines" style="position:relative">
         ${lineRowsHTML(h, Store)}
@@ -150,11 +156,11 @@ function lineRowsHTML(h, Store) {
           <b>${lineTitle(h.bits, i)}</b>
           <span class="lrow__mark${isShi(h, i) || isYingPos(h, i) ? ' is-on' : ''}">${isShi(h, i) ? '世' : (isYingPos(h, i) ? '应' : '')}</span>
         </span>
-        <span class="lbar lbar--${yang ? 'yang' : 'yin'}" data-bar="${i}" style="view-transition-name:${S.lineNames[i]}">
+        <span class="lbar lbar--${yang ? 'yang' : 'yin'}" data-bar="${i}">
           ${yang ? '<i class="lbar__seg"></i>' : '<i class="lbar__seg"></i><i class="lbar__seg"></i>'}
         </span>
         <span class="lrow__act">
-          <button class="ltog" type="button" data-toggle="${i}" title="变此爻" aria-label="将此爻由${yang ? '阳' : '阴'}变为${yang ? '阴' : '阳'}">${yang ? '〇' : '×'}</button>
+          <button class="ltog" type="button" data-toggle="${i}" title="变此爻" aria-label="将${lineTitle(h.bits,i)}由${yang ? '阳' : '阴'}变为${yang ? '阴' : '阳'}">${yang ? '〇' : '×'}</button>
         </span>
       </div>`;
   }
@@ -201,22 +207,22 @@ function factsPanelHTML(h) {
 function relbarHTML(h) {
   return `
     <div class="relbar">
-      <a class="relcell" href="#/gua/${h.topology.cuo}">
+      <a class="relcell" href="#/transform/${h.num}/cuo">
         <span class="relcell__k">错卦</span>
         <span class="relcell__v">${getHex(h.topology.cuo).name}</span>
         ${hexDom(getHex(h.topology.cuo).bits)}
       </a>
-      <a class="relcell" href="#/gua/${h.topology.zong}">
+      <a class="relcell" href="#/transform/${h.num}/zong">
         <span class="relcell__k">综卦</span>
         <span class="relcell__v">${getHex(h.topology.zong).name}</span>
         ${hexDom(getHex(h.topology.zong).bits)}
       </a>
-      <a class="relcell" href="#/gua/${h.topology.hu}">
+      <a class="relcell" href="#/transform/${h.num}/hu">
         <span class="relcell__k">互卦</span>
         <span class="relcell__v">${getHex(h.topology.hu).name}</span>
         ${hexDom(getHex(h.topology.hu).bits)}
       </a>
-      <a class="relcell" href="#/bian">
+      <a class="relcell" data-to-lab href="#/bian/${h.num}">
         <span class="relcell__k">推演</span>
         <span class="relcell__v">实验室</span>
       </a>
@@ -300,9 +306,9 @@ function xiangHTML(h) {
       <h2 class="sec__title">大象</h2>
       <span class="sec__meta">${h.upper.name}${h.upper.nature} · ${h.lower.name}${h.lower.nature}</span>
     </div>
-    <p class="classic">${annotate(h.text.xiang)}</p>
+    <p class="classic">${annotate(h.text.xiang, h.num, 'text.xiang')}</p>
     <div class="pull" data-full>
-      <span class="pull__k">取象</span>
+      <span class="pull__k">本站取象</span>
       ${h.read.daXiang}
     </div>
   `;
@@ -315,29 +321,30 @@ function ciHTML(h) {
       <h2 class="sec__title">卦辞</h2>
       <span class="sec__meta">${h.name} · ${h.upper.nature}${h.lower.nature}</span>
     </div>
-    <p class="classic classic--lg">${annotate(h.text.gua)}</p>
-    <p class="plain" data-full><b>卦辞白话</b>　${h.read.gua}</p>
-    <p class="plain"><b>彖传</b>　${annotate(h.text.tuan)}</p>
-    <p class="plain" data-full><b>结构解读</b>　${h.read.tuan}</p>
+    <p class="classic classic--lg">${annotate(h.text.gua, h.num, 'text.gua')}</p>
+    <p class="plain" data-full><b>本站白话</b>　${h.read.gua}</p>
+    <p class="plain"><b>彖传</b>　${annotate(h.text.tuan, h.num, 'text.tuan')}</p>
+    <p class="plain" data-full><b>本站解读</b>　${h.read.tuan}</p>
     <details class="text-notes"><summary>序卦、杂卦${h.text.wenyan ? '与文言' : ''}</summary>
-      <p><b>序卦</b>　${h.text.xu}</p><p><b>杂卦</b>　${h.text.za}</p>
+      <p><b>序卦</b>　${h.text.xu}</p>
+      <p><b>杂卦</b>　${h.text.za}</p>
       ${h.text.wenyan ? `<p><b>文言</b>　${h.text.wenyan}</p>` : ''}
     </details>
-    ${notesHTML(h.commentary, '历代注疏')}
-    <p class="source-note"><a href="https://github.com/kanripo/KR1a0001/blob/8284adbf9e3435d713180e24f05bf75f8b7d1d96/KR1a0001_${String(h.num).padStart(3, '0')}.txt" target="_blank" rel="noopener noreferrer">核对本卦经传原文 ↗</a> · 白话与研读提示由本站编写</p>
+    ${notesHTML(h.commentary.filter(c => c.lineIndex == null), '卦辞注疏')}
   `;
 }
 
 function notesHTML(entries, title) {
   return entries.length ? `<details class="text-notes"><summary>${title} · ${entries.length} 则</summary>
-      ${entries.map(c => `<blockquote><p>${c.text}</p><cite>${c.school}《${c.work}》${c.location || ''} ${c.source ? `<a href="${c.source}" target="_blank" rel="noopener noreferrer">底本 ↗</a>` : ''}</cite></blockquote>`).join('')}
+      ${entries.map(c => `<blockquote><p>${c.text}</p><cite>${c.school}《${c.work}》${c.location?.split(' · ')[0] || ''}</cite></blockquote>`).join('')}
     </details>` : '';
 }
 
 function yaoHTML(h, Store) {
   let rows = '';
-  for (let i = 5; i >= 0; i--) {
+  for (let i = 0; i < 6; i++) {
     const L = h.lines[i];
+    const path = `lines.${i}`;
     const note = Store.lineNoteOf(h.num, i);
     const excerpted = Store.get().excerpts.includes(`${h.num}:${i}`);
     rows += `
@@ -348,10 +355,11 @@ function yaoHTML(h, Store) {
             ${L.facts.map(f => `<span class="tag ${f.kind === 'seal' ? 'tag--cin' : (f.kind === 'good' ? '' : 'tag--bad')}">${f.t}</span>`).join('')}
           </span>
         </header>
-        <p class="li__text">${annotate(L.text)}</p>
-        <p class="li__xiang">《象》曰：${annotate(L.xiang)}</p>
-        <p class="li__plain" data-full>${L.plain}</p>
+        <p class="li__text">${annotate(L.text, h.num, path + '.text')}</p>
+        <p class="li__xiang">《象》曰：${annotate(L.xiang, h.num, path + '.xiang')}</p>
+        <p class="li__plain" data-full><span class="source-label">本站白话</span>${L.plain}</p>
         <p class="li__apply" data-full>${L.apply}</p>
+        ${variantHTML(h.num, path + '.text')}${variantHTML(h.num, path + '.xiang')}
         ${notesHTML(h.commentary.filter(c => c.lineIndex === i), L.title + '注疏')}
         ${h.num === 63 && i === 0 ? '<a class="source-note" href="#/gua/64/2">对读未济九二 · 曳其輪，貞吉 →</a>' : ''}
         ${h.num === 64 && i === 1 ? '<a class="source-note" href="#/gua/63/1">对读既济初九 · 曳其輪，濡其尾，无咎 →</a>' : ''}
@@ -369,17 +377,17 @@ function yaoHTML(h, Store) {
         <span class="li__title">${h.extra.title.split('：')[0]}</span>
         <span class="li__facts"><span class="tag tag--cin">通变</span></span>
       </header>
-      <p class="li__text">${annotate(h.extra.title)}</p>
-      <p class="li__xiang">《象》曰：${annotate(h.extra.xiang)}</p>
-      <p class="li__plain" data-full>${h.extra.plain}</p>
-      <p class="li__apply">${h.extra.apply}</p>
+      <p class="li__text">${annotate(h.extra.title, h.num, 'extra.title')}</p>
+      <p class="li__xiang">《象》曰：${annotate(h.extra.xiang, h.num, 'extra.xiang')}</p>
+      <p class="li__plain" data-full><span class="source-label">本站白话</span>${h.extra.plain}</p>
+      <p class="li__apply" data-full>${h.extra.apply}</p>
     </article>` : '';
 
   return `
     <div class="sec__head">
       <span class="sec__mark" aria-hidden="true"></span>
       <h2 class="sec__title">六爻</h2>
-      <span class="sec__meta">点击左侧爻线联动</span>
+      <button type="button" class="order-by-line" aria-pressed="true">初爻起读 · 切换为按图看</button>
     </div>
     ${rows}
     ${extra}
@@ -390,10 +398,10 @@ function bianHTML(h) {
   const pairs = [0,1,2,3,4,5].map(i => {
     const nb = HEX_BY_BITS[changeLine(h.bits, i)];
     return `
-      <div class="relrow relrow--link" data-bian="${i}" role="button" tabindex="0">
+      <button type="button" class="relrow relrow--link" data-bian="${i}" aria-pressed="false">
         <span class="relrow__k">${lineTitle(h.bits, i)} 动</span>
         <span class="relrow__v">${nb.full} <span style="color:var(--ink-3);font-size:11px">第 ${nb.num} 卦</span></span>
-      </div>`;
+      </button>`;
   }).join('');
   return `
     <div class="sec__head">
@@ -401,8 +409,8 @@ function bianHTML(h) {
       <h2 class="sec__title">卦变</h2>
       <span class="sec__meta">一爻动则卦变</span>
     </div>
-    <p class="plain" style="margin-top:0;margin-bottom:12px">六爻之中，任有一爻由阴转阳或由阳转阴，本卦即变为另一卦，称为「之卦」。下表列出六种可能。</p>
-    ${pairs}
+    <p class="plain" style="margin-top:0;margin-bottom:12px">六爻之中，任有一爻由阴转阳或由阳转阴，本卦即变为另一卦，称为「之卦」。下表每次只预演一爻。若要同时改变多爻，请使用卦画旁的变爻按钮。</p>
+    <div class="bian-preview" role="status"></div>${pairs}
   `;
 }
 
@@ -440,6 +448,24 @@ function wire(h, Store) {
   const factsPanel = document.getElementById('factsPanel');
   const tools = document.getElementById('tools');
   let viewMode = 'ben';
+  const preview = document.querySelector('.bian-preview');
+  const labLink = document.querySelector('[data-to-lab]');
+  const rows = document.querySelectorAll('[data-bian]');
+  function clearPreview() {
+    preview.replaceChildren();
+    labLink.href = `#/bian/${h.num}`;
+    rows.forEach(r => r.setAttribute('aria-pressed','false'));
+  }
+  document.querySelector('.order-by-line').addEventListener('click', e => {
+    const button = e.currentTarget;
+    const asc = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(asc));
+    button.textContent = asc ? '初爻起读 · 切换为按图看' : '按图看 · 切换为初爻起读';
+    const section = document.getElementById('sec-yao');
+    const extra = section.querySelector('[data-li="extra"]');
+    const lines = [...section.querySelectorAll('.li:not([data-li="extra"])')];
+    lines.reverse().forEach(line => section.insertBefore(line, extra));
+  });
   let linkLayer = null;
 
   /* --- 应爻连线 --- */
@@ -552,12 +578,20 @@ function wire(h, Store) {
     if (row) setHover(Number(row.dataset.i));
   });
   lines.addEventListener('keydown', e => {
-    if (e.target.matches('.lrow') && e.key === 'Enter') focusLine(Number(e.target.dataset.i));
+    if (e.target.matches('.lrow') && ['Enter',' '].includes(e.key)) {
+      e.preventDefault(); focusLine(Number(e.target.dataset.i));
+    }
   });
 
   /* --- 变爻 --- */
   function toggleLine(i) {
+    clearPreview();
     lines.querySelectorAll('.is-traced').forEach(row => row.classList.remove('is-traced'));
+    if (viewMode !== 'ben') {
+      const focused = lines.contains(document.activeElement);
+      reset();
+      if (focused) lines.querySelector(`[data-toggle="${i}"]`).focus({preventScroll:true});
+    }
     const wasYang = S.bits[i] === '1';
     const arr = S.bits.split('');
     arr[i] = wasYang ? '0' : '1';
@@ -577,20 +611,20 @@ function wire(h, Store) {
     setTimeout(() => ripple.remove(), 660);
 
     row.querySelector('[data-toggle]').textContent = nowYang ? '〇' : '×';
-    row.classList.toggle('is-hot', true);
-    setTimeout(() => row.classList.toggle('is-hot', S.hover === i), 420);
+
 
     // 更新状态与抽屉
     const nowHex = getHex(HEX_BY_BITS[S.bits].num);
     syncStructure(nowHex);
+    if (S.changed.length) labLink.href = `#/bian/${h.num}/${S.changed.map(i=>i+1).join('')}`;
     if (S.changed.length === 0) {
       stateEl.textContent = '本卦';
       bianSlot.innerHTML = '';
     } else {
-      stateEl.textContent = `变 ${S.changed.length} 爻`;
+      stateEl.textContent = `${S.changed.length} 爻动 → ${nowHex.name}`;
       bianSlot.innerHTML = `
         <div class="bian-drawer">
-          <div class="bian-drawer__k">之卦 · 变</div>
+          <div class="bian-drawer__k">${h.name} · ${S.changed.map(j=>h.lines[j].title).join("、")}动</div>
           <div class="bian-drawer__main">
             <span>${hexSvg(nowHex.bits, { width: 44, lineH: 4, gap: 5 })}</span>
             <span>
@@ -610,6 +644,7 @@ function wire(h, Store) {
   }
 
   function reset() {
+    clearPreview();
     S.bits = h.bits;
     S.changed = [];
     lines.innerHTML = lineRowsHTML(h, Store);
@@ -626,6 +661,7 @@ function wire(h, Store) {
 
   /* --- 错综互 --- */
   function setView(mode) {
+    clearPreview();
     lines.querySelectorAll('.is-traced').forEach(row => row.classList.remove('is-traced'));
     viewMode = mode;
     const nh = mode === 'ben' ? h : getHex(h.topology[mode]);
@@ -659,6 +695,7 @@ function wire(h, Store) {
         </div>
         <p class="bian-drawer__meta">${nh.theme}</p>
         <a class="btn btn--seal" href="#/gua/${nh.num}">研习此卦</a>
+        <a class="btn" href="#/transform/${h.num}/${mode}">看爻位来源</a>
       </div>`;
     if (SOURCE_LINES[mode]) {
       const guide = document.createElement('div');
@@ -702,7 +739,7 @@ function wire(h, Store) {
       el.classList.toggle('is-dim', S.focus !== null && idx !== String(S.focus));
     });
     const target = document.getElementById(`li-${S.focus}`);
-    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target?.scrollIntoView({ block: 'center' });
   }
 
   document.querySelectorAll('.li').forEach(el => {
@@ -784,17 +821,16 @@ function wire(h, Store) {
     rm?.querySelector('[data-read="full"]')?.click();
   });
 
-  /* --- 卦变跳转 --- */
-  document.querySelectorAll('[data-bian]').forEach(el => {
-    const go = () => {
-      const i = Number(el.dataset.bian);
-      toggleLine(i);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => canvas.scrollIntoView({ behavior: 'smooth', block: 'center' }), 220);
-    };
-    el.addEventListener('click', go);
-    el.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  });
+  // 表格只演示本卦上的一个变爻，和画布的自由累积操作分开。
+  rows.forEach(btn => btn.addEventListener('click', () => {
+    const i = Number(btn.dataset.bian);
+    const target = getHex(h.lines[i].bian);
+    if (S.bits !== h.bits || viewMode !== 'ben') reset();
+    toggleLine(i);
+    btn.setAttribute('aria-pressed','true');
+    preview.innerHTML = `<span>${h.name} · ${h.lines[i].title}动 → ${target.full}</span>
+      <a href="#/gua/${target.num}">研习之卦</a><a href="${labLink.hash}">继续推演</a>`;
+  }));
 
   /* --- 札记 --- */
   const noteBox = document.getElementById('noteBox');
@@ -829,21 +865,24 @@ function wire(h, Store) {
   }, { rootMargin: '-20% 0px -70% 0px' });
   secs.forEach(s => io.observe(s));
 
-  /* --- 移动端折叠 --- */
-  document.querySelector('[data-act="expand"]')?.addEventListener('click', (e) => {
-    canvas.classList.toggle('is-collapsed');
-    e.currentTarget.setAttribute('aria-expanded', String(!canvas.classList.contains('is-collapsed')));
-    e.currentTarget.textContent = canvas.classList.contains('is-collapsed') ? '展开六爻' : '收起六爻';
-  });
-
-  /* --- 叠印反馈 --- */
-  const sealBtn = document.querySelector('.gua-title__seal');
-  sealBtn?.addEventListener('click', () => {
-    setTimeout(() => {
-      const on = Store.isCollected(h.num);
-      sealBtn.classList.toggle('is-pressed', on);
-      sealBtn.setAttribute('aria-pressed', String(on));
-    }, 0);
+  const expand = document.querySelector('[data-act="expand"]');
+  document.getElementById('mobileChapter').onchange = e => {
+    const value = e.target.value;
+    e.target.value = '';
+    if (value === 'ancient') {
+      document.querySelector('[data-read="text"]').click();
+      document.querySelector('.reader').scrollIntoView();
+    } else if (value) {
+      if (reader.classList.contains('is-vertical')) document.querySelector('[data-read="full"]').click();
+      document.getElementById('sec-' + value)?.scrollIntoView({ block:'start' });
+    }
+  };
+  expand.addEventListener('click', () => {
+    const visible = canvas.getBoundingClientRect().bottom > document.getElementById('guaStrip').getBoundingClientRect().bottom;
+    canvas.classList.toggle('is-collapsed',visible);
+    expand.setAttribute('aria-expanded',String(!visible));
+    expand.textContent = visible ? '展开卦画' : '收起卦画';
+    if (!visible) canvas.scrollIntoView({block:'start', behavior:'instant'});
   });
 
   /* --- 滚动联动：玩辞观象 ---
@@ -866,8 +905,13 @@ function wire(h, Store) {
         : Math.min(Math.abs(r.top - zone), Math.abs(r.bottom - zone));
       if (d < bestD) { bestD = d; best = el; }
     }
-    S.scrollLine = best && best.dataset.li !== 'extra' ? Number(best.dataset.li) : null;
-    applyActive();
+    const next = best && best.dataset.li !== 'extra' ? Number(best.dataset.li) : null;
+    if (S.scrollLine !== next) { S.scrollLine = next; applyActive(); }
+    if (expand.offsetWidth && !canvas.classList.contains('is-collapsed')) {
+      const above = canvas.getBoundingClientRect().bottom <= document.getElementById('guaStrip').getBoundingClientRect().bottom;
+      const label = above ? '查看卦画' : '收起卦画';
+      if (expand.textContent !== label) expand.textContent = label;
+    }
   }
   const onScroll = () => {
     cancelAnimationFrame(scrollRaf);
@@ -879,6 +923,7 @@ function wire(h, Store) {
   const resize = () => drawLinks(S.hover ?? S.focus ?? S.scrollLine);
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('hashchange', () => {
+    cancelAnimationFrame(scrollRaf);
     window.removeEventListener('resize', resize);
     window.removeEventListener('scroll', onScroll);
     io.disconnect();

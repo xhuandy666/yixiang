@@ -1,0 +1,39 @@
+/* 经传、选注与本站白话。 */
+.reader .source-note, .reader .text-notes cite,
+.gloss-pop .gloss-pop__use { color: var(--ink-soft); }
+.guide .source-link {
+  display: inline-block;
+  min-height: 28px;
+  font: inherit;
+  line-height: 28px;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+}
+.guide .source-link:is(:hover, :focus-visible) { color: var(--cin); text-decoration-color: currentColor; }
+.li__tools { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px; }
+.source-label {
+  margin-right: .8em;
+  font: 12px/1.6 var(--sans);
+  letter-spacing: .05em;
+  color: var(--ink-soft);
+}
+.source-variant {
+  margin: 12px 0;
+  font: 14px/1.9 var(--sans);
+  color: var(--ink-soft);
+}
+.source-variant b, .source-variant summary {
+  font-weight: 500;
+  color: var(--ink);
+}
+aside.source-variant { padding: 12px 16px; background: var(--paper-sunk); }
+aside.source-variant p { margin: 4px 0; }
+.gloss-pop .gloss-pop__use { font-size: 12px; line-height: 1.65; }
+.gloss-pop { max-height: calc(100dvh - 24px); overflow: auto; }
+@media (pointer: coarse) {
+  .guide .source-link { min-height: 36px; line-height: 36px; }
+}

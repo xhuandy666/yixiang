@@ -4,6 +4,8 @@
    索引 0 为初爻，5 为上爻。所有拓扑关系皆由此推导，不重复存储。
    ========================================================================== */
 
+import { referenceFor } from './sources.js';
+
 export const TRIGRAMS = [
   { id: 1, name: '乾', nature: '天', element: '金', bits: '111', symbol: '☰',
     family: '父', direction: '西北', xian: 1, hou: 6,
@@ -283,6 +285,7 @@ export const posCn = i => CN_NUM[i];
 
 /** 易经专字表 */
 export const GLOSSARY = {
+  '曳': { py: 'yè', gloss: '拖、牵引。「曳其輪」说拖住车轮，让车不向前走。', use: '既济初九、未济九二 · 曳其輪' },
   '元': { py: 'yuán', gloss: '创始、根本、至大。乾卦四德之首，指事物最初的生机与统领之力。', use: '元亨、元吉' },
   '亨': { py: 'hēng', gloss: '通。气机畅达、无所阻滞，是事态顺遂之象。', use: '元亨、小亨' },
   '利': { py: 'lì', gloss: '宜、顺于物性。非功利之利，而是"宜于此途"的合宜。', use: '利贞、利涉大川' },
@@ -303,14 +306,14 @@ export const GLOSSARY = {
   '鬯': { py: 'chàng', gloss: '祭祀所用的香酒。', use: '不喪匕鬯' },
   '牖': { py: 'yǒu', gloss: '窗户。', use: '納約自牖' },
   '茀': { py: 'fú', gloss: '这里通常解释为车上的遮蔽物。', use: '婦喪其茀' },
-  '繘': { py: 'jú', gloss: '汲水之绳。井卦"亦未繘井"，指绳未及水，功亏一篑。', use: '未繘井' },
+  '繘': { py: 'jú', gloss: '汲水用的绳子。井卦用取水的最后一步提醒人谨慎收尾。', use: '未繘井' },
   '汔': { py: 'qì', gloss: '几近、将近。', use: '汔至' },
-  '羸': { py: 'léi', gloss: '弱、毁败。此处指汲瓶破败。', use: '羸其瓶' },
+  '羸': { py: 'léi', gloss: '有困住、瘦弱、破损等意思，须看所说的是羊角、猪还是汲水的瓶。', use: '羸其角、羸豕、羸其瓶' },
   '咥': { py: 'dié', gloss: '咬。履卦"不咥人"，虎不伤人，喻履险而安。', use: '不咥人' },
   '颙': { py: 'yóng', gloss: '肃敬、仰慕之貌。', use: '有孚颙若' },
   '妣': { py: 'bǐ', gloss: '已故之母。', use: '过其祖，遇其妣' },
   '禴': { py: 'yuè', gloss: '春祭，简薄之祭。既济"东邻杀牛，不如西邻之禴祭"，喻诚重于物。', use: '禴祭' },
-  '繻': { py: 'rú', gloss: '细密的丝帛，此处指衣饰。', use: '繻有衣袽' },
+  '繻': { py: 'rú', gloss: '有丝帛之义。既济六四另有读作「濡」的解释。', use: '繻有衣袽' },
   '袽': { py: 'rú', gloss: '破旧衣物，用以塞船漏。', use: '衣袽' },
   '馘': { py: 'guó', gloss: '割取所杀敌人的左耳以计功。', use: '获其丑虏' },
   '薠': { py: 'fán', gloss: '水草名。', use: '—' },
@@ -319,7 +322,7 @@ export const GLOSSARY = {
   '愆': { py: 'qiān', gloss: '过失、延误。', use: '归妹愆期' },
   '腓': { py: 'féi', gloss: '小腿肚。', use: '咸其腓' },
   '臀': { py: 'tún', gloss: '臀部，居下而承重之位。', use: '臀困于株木' },
-  '夤': { py: 'yín', gloss: '攀附、连及。', use: '列其夤' },
+  '夤': { py: 'yín', gloss: '艮九三指脊背的肌肉。', use: '列其夤' },
 };
 
 for (const [key, char, file, example] of [
@@ -333,19 +336,53 @@ for (const [traditional, simplified] of Object.entries({ 貞: '贞', 厲: '厉',
   if (GLOSSARY[simplified]) GLOSSARY[traditional] = GLOSSARY[simplified];
 }
 
-/** 把正文里的专字包成可点击的伴读锚点 */
-export function annotate(text) {
+// 有些字必须连同所在的卦与句子解释。无对应语境时保留原有通释。
+function reading(ch, py, fields, gloss, ref) {
+  const entry = GLOSSARY[ch] ??= { py };
+  const contexts = entry.contexts ??= {};
+  for (const field of fields) {
+    contexts[field] = { py, gloss, source: referenceFor(ref) };
+  }
+}
+
+reading('羸', 'léi', ['34:lines.2.text'],
+  '困住。公羊用角撞篱笆，角反被缠住。朱熹把这里的「羸」解作「困」。', '困');
+reading('羸', 'léi', ['34:lines.3.text', '34:lines.3.xiang'],
+  '受困。九四接着九三的羊角说，篱笆破开了，羊角便不再被缠住。', '不羸');
+reading('羸', 'léi', ['44:lines.0.text'],
+  '瘦弱。「羸豕」在程颐的解释里是瘦弱的猪，虽弱仍会躁动。', '羸豕');
+reading('羸', 'léi', ['48:text.gua', '48:text.tuan'],
+  '破损。水快提出井口时，汲水的瓶子却坏了。朱熹在这里把「羸」解作「敗」。', '羸瓶');
+reading('繘', 'jú', ['48:text.gua', '48:text.tuan'],
+  '汲水的绳子。按朱熹的解释，水快提出井口，却还没有把绳子收完。', '羸瓶');
+reading('夤', 'yín', ['52:lines.2.text'],
+  '脊背的肌肉。朱熹把这里的「夤」解作「膂」。', '夤');
+reading('干', 'gān', ['53:lines.0.text'],
+  '水边。朱熹把这里的「干」解作「水涯」，是鸿雁最初落脚的地方。', '水涯');
+reading('陸', 'lù', ['53:lines.2.text'],
+  '高而平的地方。程颐在九三用「平原」解释「陸」。', '平原');
+reading('陸', 'lù', ['53:lines.5.text'],
+  '经文仍作「陸」。朱熹引胡氏、程氏的说法，主张读作「逵」（kuí），即云路。', '云路');
+reading('繻', 'rú', ['63:lines.3.text'],
+  '经文作「繻」。本爻白话依朱熹所引程子的说法，读作「濡」，与船漏进水有关。', '衣袽');
+reading('袽', 'rú', ['63:lines.3.text'],
+  '旧衣絮。朱熹引程子的解释，船有缝隙时，可以拿旧衣絮来堵漏。', '衣袽');
+
+/** 把正文里的专字包成可点击的伴读锚点。 */
+export function annotate(text, num, path) {
   if (!text) return '';
-  const chars = Object.keys(GLOSSARY).sort((a, b) => b.length - a.length);
+  const context = `${num}:${path}`;
   let out = '';
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (GLOSSARY[ch]) {
-      out += `<button class="gloss" data-gloss="${ch}" type="button" aria-label="${ch}，${GLOSSARY[ch].py}，查看释义">${ch}</button>`;
+  for (const ch of text) {
+    const entry = GLOSSARY[ch];
+    const local = entry?.contexts?.[context];
+    if (local || entry?.gloss) {
+      const attr = local ? ` data-reading="${context}"` : '';
+      out += `<button class="gloss" data-gloss="${ch}"${attr} type="button" aria-label="${ch}，${local?.py || entry.py}，查看释义">${ch}</button>`;
     } else if (ch === '\n') {
       out += '<br>';
     } else {
-      out += ch.replace(/</g, '&lt;');
+      out += ch.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     }
   }
   return out;

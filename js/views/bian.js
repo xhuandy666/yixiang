@@ -6,13 +6,13 @@ import { wireYarrow } from '../yarrow.js';
 import { getHex } from '../corpus.js';
 import {
   HEX_BY_BITS, hexSvg, hexDom, lineTitle, gongLabel, pad2,
-  cuoOf, zongOf, huOf, isDangWei,
+  cuoOf, zongOf, huOf, isDangWei, changeLine,
 } from '../engine.js';
 
 /* 结构用 engine，文本用 corpus —— 两者以卦号对接 */
 const rich = (bits) => getHex(HEX_BY_BITS[bits].num);
 
-const S = { bits: '101010', last: null };
+
 
 /* 三钱：真 3D 铜钱。正面（字面）计三，背面（纹面）计二。
    初始停在背面，读作「尚未起卦」。 */
@@ -28,10 +28,15 @@ const coinHTML = (i) => `
     </div>
   </div>`;
 
-export default function renderBian({ Store }) {
+// 大衍之数参见同版《系辞上》KR1a0001_065 第 389 行起。
+export default function renderBian({ Store, num, changes }) {
+  const base = getHex(num) || getHex(63);
+  const moving = getHex(num) && /^[1-6]{1,6}$/.test(changes) ? [...new Set(changes)] : [];
+  const bits = moving.reduce((b,pos) => changeLine(b, Number(pos)-1),base.bits);
+  const S = { bits, last: moving.length ? base.bits : null };
   const html = `
   <div class="sheet sheet--bench">
-    <nav class="crumb"><a href="#/">万象星图</a><span class="crumb__sep">/</span><span>变易实验室</span></nav>
+    <nav class="crumb"><a href="#/atlas">六十四卦图谱</a><span class="crumb__sep">/</span><span>变易实验室</span></nav>
 
     <header class="masthead masthead--bench">
       <h1 class="masthead__title">变易实验室</h1>
@@ -47,6 +52,7 @@ export default function renderBian({ Store }) {
         <div class="biglines" id="biglines"></div>
         <div class="lab__actions">
           <button class="btn" type="button" data-act="rand">随机一卦</button>
+          <button class="btn" type="button" data-act="undo" disabled>撤一步</button>
           <button class="btn" type="button" data-act="clear">复位</button>
           <button class="btn btn--quiet" type="button" data-act="copy">复制编码</button>
         </div>
@@ -67,7 +73,7 @@ export default function renderBian({ Store }) {
 
         <div class="daYan">
           <h2 class="cast__title">大衍之数</h2>
-          <p class="cast__sub">每爻从四十九策开始，三变成爻，十八变成卦。下例固定每次分堆的数目，可逐步手算核对。<a class="source-note" href="https://github.com/kanripo/KR1a0001/blob/8284adbf9e3435d713180e24f05bf75f8b7d1d96/KR1a0001_065.txt#L389" target="_blank" rel="noopener noreferrer">《系辞上》原文 ↗</a></p>
+          <p class="cast__sub">据《系辞上》，大衍之数五十，用四十九策。三变成爻，十八变成卦。下例固定每次分堆的数目，可逐步手算核对。</p>
           <div class="yarrow-example" id="yarrowExample">
             <label>练习爻位 <select aria-label="练习爻位"></select></label>
             <div class="yarrow-viz" aria-hidden="true">
@@ -95,11 +101,12 @@ export default function renderBian({ Store }) {
 
   return {
     html,
-    after: () => wire(Store),
+    after: () => wire(S, base),
   };
 }
 
-function wire(Store) {
+function wire(S, base) {
+  const undo = [];
   wireYarrow(document.getElementById('yarrowExample'));
   const host = document.getElementById('biglines');
   const res = document.getElementById('result');
@@ -161,26 +168,29 @@ function wire(Store) {
       </div>
       ${bianBlock}
       <div class="relgrid">
-        <a href="#/gua/${cuo.num}"><span class="relgrid__k">错卦</span><span class="relgrid__v">${cuo.name}</span>${hexDom(cuo.bits)}</a>
-        <a href="#/gua/${zong.num}"><span class="relgrid__k">综卦</span><span class="relgrid__v">${zong.name}</span>${hexDom(zong.bits)}</a>
-        <a href="#/gua/${hu.num}"><span class="relgrid__k">互卦</span><span class="relgrid__v">${hu.name}</span>${hexDom(hu.bits)}</a>
+        <a href="#/transform/${h.num}/cuo"><span class="relgrid__k">错卦</span><span class="relgrid__v">${cuo.name}</span>${hexDom(cuo.bits)}</a>
+        <a href="#/transform/${h.num}/zong"><span class="relgrid__k">综卦</span><span class="relgrid__v">${zong.name}</span>${hexDom(zong.bits)}</a>
+        <a href="#/transform/${h.num}/hu"><span class="relgrid__k">互卦</span><span class="relgrid__v">${hu.name}</span>${hexDom(hu.bits)}</a>
       </div>
       <p class="rescard__theme" style="padding-left:2px">${h.read.daXiang}</p>`;
   }
 
   function draw() {
+    document.querySelector('[data-act="undo"]').disabled = !undo.length;
     host.innerHTML = rowsHTML();
     res.innerHTML = resultHTML();
     const diff = S.last ? [...S.bits].map((b, i) => b !== S.last[i] ? i : -1).filter(i => i >= 0) : [];
     count.textContent = diff.length ? `已变 ${diff.length} 爻` : '本卦无变';
     host.querySelectorAll('.bigbar').forEach(b => {
       const go = () => {
+        undo.push({...S});
         if (!S.last) S.last = S.bits;
         const i = Number(b.dataset.i);
         const arr = S.bits.split('');
         arr[i] = arr[i] === '1' ? '0' : '1';
         S.bits = arr.join('');
         draw();
+        host.querySelector(`[data-i="${i}"]`)?.focus({preventScroll:true});
       };
       b.addEventListener('click', go);
       b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
@@ -195,15 +205,20 @@ function wire(Store) {
     const act = e.target.closest('[data-act]');
     if (!act) return;
     const a = act.dataset.act;
-    if (a === 'rand') {
+    if (a === 'undo' && undo.length) {
+      Object.assign(S, undo.pop());
+      draw();
+    } else if (a === 'rand') {
+      undo.length=0;
       S.last = null;
       S.bits = Array.from({ length: 6 }, () => Math.random() < 0.5 ? '1' : '0').join('');
       draw();
     } else if (a === 'clear') {
+      S.bits = S.last || S.bits;
       S.last = null;
       castLines = [];
       log.textContent = '尚未起卦。';
-      S.bits = '101010';
+      undo.length=0;
       draw();
     } else if (a === 'copy') {
       const h = rich(S.bits);
@@ -265,6 +280,7 @@ function wire(Store) {
       `${['初','二','三','四','五','上'][i]}　${l.v}　${l.yang === '1' ? '阳' : '阴'}${l.changing ? '（动）' : ''}`
     ).join('\n');
     if (castLines.length === 6) {
+      undo.length=0;
       S.last = castLines.map(l => l.yang).join('');
       S.bits = castLines.map(l => l.changing ? (l.yang === '1' ? '0' : '1') : l.yang).join('');
       draw();

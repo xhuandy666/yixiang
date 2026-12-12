@@ -87,7 +87,7 @@
         "work": "周易注",
         "location": "卷一 · 九二",
         "text": "德施周普，居中不偏。雖非君位，君之德也。",
-        "source": "https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_001.txt",
+        "source": "https://github.com/kanripo/KR1a0006/blob/8356c5f570d989f8f204408be3693628b0cced7f/KR1a0006_001.txt#L13-L14",
         "lineIndex": 1
       },
       {
@@ -95,7 +95,7 @@
         "work": "伊川易传",
         "location": "卷一 · 九二",
         "text": "田，地上也。出見於地上，其德已著。",
-        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt",
+        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_001.txt#L33",
         "lineIndex": 1
       },
       {
@@ -103,7 +103,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 九二",
         "text": "九二雖未得位，而大人之德已著。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L17",
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L30",
         "lineIndex": 1
       }
     ]
@@ -195,7 +195,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "牝馬，順而健行者。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L46"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L49"
       }
     ]
   },
@@ -278,7 +278,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "震動在下，坎險在上，是能動乎險中。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L73"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L76"
       }
     ]
   },
@@ -361,7 +361,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "人求我者，當視其可否而應之；我求人者，當致其精一而扣之。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L94"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L99-L100"
       }
     ]
   },
@@ -444,7 +444,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "坎水在前，乾徤臨之，将渉水而不輕進之象。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L113"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L116"
       }
     ]
   },
@@ -527,7 +527,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "上剛以制其下，下險以伺其上。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L127"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L128"
       }
     ]
   },
@@ -610,7 +610,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "九二以剛居下而用事，六五以柔居上而任之，為人君命將出師之象。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L144"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L146"
       }
     ]
   },
@@ -693,7 +693,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "九五以陽剛居上之中而得其正，上下五隂比而從之。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L161"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L162"
       }
     ]
   },
@@ -776,7 +776,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "以隂畜陽，能繫而不能固。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L174"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L175-L176"
       }
     ]
   },
@@ -859,7 +859,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "履，有所躡而進之意也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L191"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L192"
       }
     ]
   },
@@ -1026,7 +1026,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "乾徃居外，坤來居内。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L219"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L220"
       }
     ]
   },
@@ -1109,7 +1109,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "于野，謂曠逺而无私也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L233"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L235"
       }
     ]
   },
@@ -1443,7 +1443,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "若所隨不正，則雖大亨而不免於有咎矣。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L288"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L290-L291"
       }
     ]
   },
@@ -1526,7 +1526,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "甲，日之始，事之端也。先甲三日，辛也；後甲三日，丁也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L305"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L308"
       }
     ]
   },
@@ -1609,7 +1609,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "二陽浸長以逼於隂，故為臨。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L319"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L319-L320"
       }
     ]
   },
@@ -1858,7 +1858,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "内離而外艮，有文明而各得其分之象。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L361"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L362"
       }
     ]
   },
@@ -2025,7 +2025,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "反復其道，徃而來復，來而復徃之意。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L384"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L389-L390"
       }
     ]
   },
@@ -2108,7 +2108,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "史記作無望，謂無所期望而有得焉者，其義亦通。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L400"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L401"
       }
     ]
   },
@@ -2191,7 +2191,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "不家食，謂食禄於朝，不食於家也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L413"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L416"
       }
     ]
   },
@@ -2275,7 +2275,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "為卦上下二陽，内含四隂，外實内虚，上止下動，為頥之象。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L426"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L426-L427"
       }
     ]
   },
@@ -2359,7 +2359,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "四陽居中過盛，故為大過。上下二隂不勝其重，故有棟橈之象。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L438"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L438-L440"
       }
     ]
   },
@@ -2443,7 +2443,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "此卦上下皆坎，是為重險。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L450"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L451"
       }
     ]
   },
@@ -2527,7 +2527,7 @@
         "work": "原本周易本义",
         "location": "卷一 · 卦辞",
         "text": "物之所麗，貴乎得正。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L463"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_001.txt#L463-L464"
       }
     ]
   },
@@ -2695,7 +2695,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "震雷巽風，二物相與。巽順震動，為巽而動。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L28"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L29"
       }
     ]
   },
@@ -2779,7 +2779,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "君子能遯，則身雖退而道亨。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L41"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L42-L44"
       }
     ]
   },
@@ -3280,7 +3280,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "見險者貴於能止，而又不可終於止。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L128"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L132"
       }
     ]
   },
@@ -3364,7 +3364,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "解，難之散也。居險能動，則出於險之外矣。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L140"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L140-L141"
       }
     ]
   },
@@ -3447,7 +3447,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "損兊澤之深，益艮山之高。損下益上，損内益外。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L154"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L155-L156"
       }
     ]
   },
@@ -3530,7 +3530,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "卦之九五六二皆得中正，下震上巽皆木之𧰼。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L171"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L172"
       }
     ]
   },
@@ -3614,7 +3614,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "又當先治其私，而不可專尚威武。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L185"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L188"
       }
     ]
   },
@@ -3653,7 +3653,7 @@
         "index": 0,
         "text": "繫于金柅，貞吉。有攸往，見凶，羸豕孚蹢躅。",
         "xiang": "「繫于金柅」、柔道牽也。",
-        "plain": "系在金属的刹车上，守正则吉。若有所前往，必见凶；瘦猪躁动不安。",
+        "plain": "系在金属的止车器上，守正则吉。若有所前往，必见凶。按程颐的解释，瘦弱的猪也会躁动跳跃。",
         "apply": "车轮要停住时，限制加在什么部位最有效？"
       },
       {
@@ -3698,7 +3698,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "以其本非所望，而卒然値之，如不期而遇者。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L202"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L203"
       }
     ]
   },
@@ -3781,7 +3781,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "物既聚，則必見大人而後可以得亨。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L217"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L220"
       }
     ]
   },
@@ -3949,7 +3949,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "坎險兊説，處險而説，是身雖困而道則亨也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L243"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L244"
       }
     ]
   },
@@ -3974,7 +3974,7 @@
     "read": {
       "tuan": "巽入水下而把水提上来，成为井的取象。传文特别指出水尚未提出时，整件事还没有完成。",
       "daXiang": "木上有水，使人想到汲水的装置。「劳民劝相」由共同使用水源想到人力与互助。",
-      "gua": "城邑可迁，井仍在原处，人们往来取水。水桶即将提出却损坏，前功仍可能落空。"
+      "gua": "城邑可迁，井仍在原处，人们往来取水。快提到井口时，汲水的瓶子却破了，凶。"
     },
     "text": {
       "gua": "《井》改邑不改井，无喪无得。往來井井。汔至，亦未繘井，羸其瓶，凶。",
@@ -4033,7 +4033,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "汔，幾也。繘，綆也。羸，敗也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L261"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L263"
       }
     ]
   },
@@ -4117,7 +4117,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "火然則水乾，水決則火滅。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L275"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L276"
       }
     ]
   },
@@ -4201,7 +4201,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "為卦下隂為足，二三四陽為腹，五隂為耳，上陽為鉉，有鼎之象。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L293"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L293-L294"
       }
     ]
   },
@@ -4285,7 +4285,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "虩虩，恐懼驚顧之貌。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L311"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L312-L314"
       }
     ]
   },
@@ -4369,7 +4369,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "艮其背，則止於所當止也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L326"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L328"
       }
     ]
   },
@@ -4442,7 +4442,7 @@
         "index": 5,
         "text": "鴻漸于陸，其羽可用為儀，吉。",
         "xiang": "「其羽可用為儀吉」、不可亂也。",
-        "plain": "鸿雁渐飞到高远之处，它的羽毛可用作礼仪之饰，吉。",
+        "plain": "鸿雁渐飞到高远的云路，羽毛可用作礼仪之饰，吉。这里依《原本周易本义》所引胡、程的说法，把「陸」读作「逵」。",
         "apply": "最后写到羽毛可作为仪表，渐进的结果怎样变得可见？"
       }
     ],
@@ -4452,7 +4452,8 @@
         "work": "原本周易本义",
         "location": "卷二 · 初六",
         "text": "鴻之行有序，而進有漸。干，水涯也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L342"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L344",
+        "lineIndex": 0
       }
     ]
   },
@@ -4788,7 +4789,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "其象為風，亦取入義。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L400"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L401"
       }
     ]
   },
@@ -4956,7 +4957,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "風行水上，離披解散之象。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L428"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L428-L429"
       }
     ]
   },
@@ -5040,7 +5041,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "節，有限而止也。為卦下兑上坎，澤上有水，其容有限，故為節。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L444"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L444-L445"
       }
     ]
   },
@@ -5124,7 +5125,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "以一卦言之為中虛，以二體言之為中實，皆孚信之象也。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L454"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L455"
       }
     ]
   },
@@ -5208,7 +5209,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "卦體内實外虛，如鳥之飛，其聲下而不上。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L470"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L473"
       }
     ]
   },
@@ -5292,7 +5293,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "為卦水火相交，各得其用，六爻之位各得其正，故為既濟。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L489"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L489-L490"
       },
       {
         "school": "王弼",
@@ -5307,7 +5308,7 @@
         "work": "伊川易传",
         "location": "卷四 · 初九",
         "text": "方既濟之初，能止其進，乃得无咎。",
-        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_004.txt#L2111",
+        "source": "https://github.com/kanripo/KR1a0016/blob/6caf488397a8175e80757ec186e410a0160e7f67/KR1a0016_004.txt#L2111-L2112",
         "lineIndex": 0
       },
       {
@@ -5400,7 +5401,7 @@
         "work": "原本周易本义",
         "location": "卷二 · 卦辞",
         "text": "未濟，事未成之時也。水火不交，不相為用。",
-        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L504"
+        "source": "https://github.com/kanripo/KR1a0031/blob/d495f4f3d0acd7f093e656591c104c1b990a8eb8/KR1a0031_002.txt#L504-L505"
       },
       {
         "school": "王弼",
